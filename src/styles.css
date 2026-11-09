@@ -1020,6 +1020,221 @@ footer {
   font-size: 13px;
   font-weight: 650;
 }
+.registration-section {
+  margin: 0 0 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--blue);
+  border-radius: 7px;
+  background: #fff;
+}
+.news-registration-link {
+  margin-block: 24px;
+}
+.registration-summary {
+  padding: 22px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.registration-summary h2 {
+  font-size: 20px;
+  font-weight: 800;
+}
+.registration-summary p {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.registration-summary .button {
+  flex-shrink: 0;
+}
+.registration-panel {
+  padding: 28px;
+  border-top: 1px solid var(--line);
+}
+.registration-panel > .section-title h2 {
+  font-size: clamp(30px, 4vw, 44px);
+}
+.registration-rules,
+.registration-form,
+.paid-instructions,
+.registration-outcome {
+  max-width: 800px;
+  margin-inline: auto;
+}
+.registration-rules h3,
+.paid-instructions h3,
+.registration-outcome h3 {
+  font-size: 22px;
+  font-weight: 800;
+}
+.registration-rules p,
+.paid-instructions p,
+.registration-outcome p {
+  line-height: 1.65;
+  margin: 12px 0;
+}
+.registration-rules > strong {
+  display: block;
+  padding: 12px 0 20px;
+  color: #173d96;
+}
+.registration-preview {
+  background: #edf3ff;
+  border-left: 3px solid var(--blue);
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #253c63;
+}
+.registration-form fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 28px 0;
+}
+.registration-form legend {
+  font-size: 21px;
+  font-weight: 800;
+  margin-bottom: 16px;
+}
+.registration-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.registration-form label:not(.registration-agreement) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.registration-form input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #a8b7ce;
+  border-radius: 4px;
+  padding: 12px;
+  min-height: 46px;
+  background: #fff;
+  color: var(--navy);
+  font: inherit;
+}
+.registration-help {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 12px 0;
+  color: var(--muted);
+}
+.logo-field {
+  margin-top: 24px;
+}
+.registration-logo {
+  width: 90px;
+  height: 90px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  margin-top: 12px;
+}
+.registration-form .player-entry {
+  border-top: 1px solid var(--line);
+  padding: 18px 0 0;
+  margin: 24px 0;
+}
+.registration-form .player-entry legend {
+  font-size: 16px;
+  padding-right: 14px;
+  margin-bottom: 6px;
+}
+.registration-text-button {
+  color: #b32038;
+  font-weight: 700;
+  min-height: 44px;
+  margin-top: 8px;
+  text-decoration: underline;
+}
+.registration-error {
+  color: #a71e32;
+  background: #fff1f2;
+  padding: 14px;
+  border: 1px solid #d9a3ac;
+  border-radius: 4px;
+  line-height: 1.5;
+}
+.registration-agreement {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 24px 0;
+  line-height: 1.6;
+}
+.registration-agreement input {
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  flex-shrink: 0;
+  accent-color: var(--blue);
+}
+.registration-outcome .button {
+  margin-top: 12px;
+}
+.registration-details {
+  margin: 24px 0;
+}
+.registration-details > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+}
+.registration-details dt {
+  font-weight: 700;
+}
+.registration-details dd {
+  margin: 0;
+  color: var(--muted);
+}
+.paid-instructions h4 {
+  font-size: 18px;
+  margin-top: 26px;
+}
+.paid-instructions ol {
+  padding-left: 22px;
+}
+.paid-instructions li {
+  padding-left: 5px;
+  margin: 14px 0;
+  line-height: 1.7;
+}
+@media (max-width: 699px) {
+  .registration-summary {
+    padding: 18px 16px;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .registration-summary .button {
+    align-self: flex-start;
+  }
+  .registration-panel {
+    padding: 24px 14px;
+  }
+  .registration-fields {
+    grid-template-columns: 1fr;
+  }
+  .registration-details > div {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .registration-form input[type="file"] {
+    font-size: 12px;
+    padding: 10px 6px;
+  }
+}
 .lineup-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

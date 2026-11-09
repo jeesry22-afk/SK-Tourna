@@ -13,6 +13,7 @@ import {
 import "./styles.css";
 import IntroductionArt from "./IntroductionArt.jsx";
 import Lineups from "./Lineups.jsx";
+import Registration from "./Registration.jsx";
 import { seasonStatus } from "./season-status.js";
 
 const Arrow = ({ diagonal = false }) => (
@@ -683,6 +684,11 @@ function Season({ category, season }) {
           {season.year.slice(2)}
         </span>
       </div>
+      <Registration
+        key={`${category.id}-${season.id}`}
+        category={category}
+        season={season}
+      />
       <div className="season-tabs" role="group" aria-label="Season view">
         {["Matches & results", second, "Lineups"].map((name) => (
           <button
@@ -763,6 +769,13 @@ function Article({ article }) {
         {article.body.map((p, i) => (
           <p key={i}>{p}</p>
         ))}
+        {article.id === "new-season" && (
+          <div className="news-registration-link">
+            <a className="button primary" href="#/tournaments/mlbb/2026">
+              View season registration
+            </a>
+          </div>
+        )}
         <a className="button outline" href="#/news">
           Back to news
         </a>
