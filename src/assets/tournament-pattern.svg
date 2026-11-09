@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1300" viewBox="0 0 1440 1300" fill="none">
+  <defs>
+    <pattern id="arena" width="180" height="180" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
+      <path d="m90 18 72 72-72 72-72-72Z" stroke="#173962" stroke-opacity=".075" stroke-width="2"/>
+      <path d="m90 42 48 48-48 48-48-48Z" stroke="#173962" stroke-opacity=".06" stroke-width="2"/>
+      <path d="m78 78 12-12 12 12-12 12Zm0 24 12-12 12 12-12 12Z" fill="#173962" fill-opacity=".04"/>
+    </pattern>
+  </defs>
+  <path fill="url(#arena)" d="M0 0h1440v1300H0z"/>
+  <g stroke="#173962" stroke-opacity=".06" stroke-width="2">
+    <circle cx="720" cy="620" r="460"/>
+    <circle cx="720" cy="620" r="435"/>
+    <circle cx="720" cy="620" r="410"/>
+    <path d="m720 240 380 380-380 380-380-380Z"/>
+  </g>
+  <path d="M-130 330C85 265 110 540 320 595S500 760 230 835-30 960-150 1100" stroke="#2e75e7" stroke-opacity=".16" stroke-width="110"/>
+  <path d="M-130 340C80 280 115 554 320 610S480 740 225 820-35 950-145 1080" stroke="#23b4e9" stroke-opacity=".09" stroke-width="34"/>
+  <path d="M1550 630C1280 500 1110 760 1230 890S1550 980 1420 1200" stroke="#df3448" stroke-opacity=".13" stroke-width="120"/>
+  <path d="M1530 660C1290 530 1135 780 1250 900S1570 1010 1440 1200" stroke="#e35c85" stroke-opacity=".07" stroke-width="35"/>
+  <path d="M-80 1120 150 1000M1230 120 1480 10" stroke="#e4b52c" stroke-opacity=".08" stroke-width="26"/>
+</svg>
