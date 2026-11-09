@@ -12,6 +12,7 @@ import {
 } from "./data.js";
 import "./styles.css";
 import IntroductionArt from "./IntroductionArt.jsx";
+import Lineups from "./Lineups.jsx";
 import { seasonStatus } from "./season-status.js";
 
 const Arrow = ({ diagonal = false }) => (
@@ -683,7 +684,7 @@ function Season({ category, season }) {
         </span>
       </div>
       <div className="season-tabs" role="group" aria-label="Season view">
-        {["Matches & results", second].map((name) => (
+        {["Matches & results", second, "Lineups"].map((name) => (
           <button
             key={name}
             aria-pressed={tab === name}
@@ -714,6 +715,16 @@ function Season({ category, season }) {
             />
           )}
         </section>
+      ) : tab === "Lineups" ? (
+        <Lineups
+          category={category}
+          season={season}
+          teams={teams.filter((team) =>
+            matches.some(
+              (match) => match.home === team.id || match.away === team.id,
+            ),
+          )}
+        />
       ) : second === "Standings" ? (
         <Standings matches={matches} />
       ) : (
