@@ -6,3 +6,10 @@ playwright-report/
 .env.*
 !.env.example
 *.log
+
+# Personal local configuration and notes
+/.personal-workflow/
+/.codex/
+/.agents/
+/.aws/
+/AGENTS.md

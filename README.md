@@ -23,9 +23,9 @@ Use the network URL printed by Vite on the phone. This exposes the development p
 
 ## Browse the prototype
 
-- Home: tournaments and competitions, news, and links to listing pages.
+- Home: tournaments and competitions, video highlights, news, and links to listing pages.
 - Tournament category: square season cards.
-- Season: match results, single/double elimination brackets or round-robin standings, team cards and sample lineup dialogs.
+- Season: rules and registration options while registration is open; results, brackets/standings and lineup dialogs once starting or completed.
 - News: a vertical feed and complete sample articles.
 
 Hash routes support direct links and browser back/forward without hosting rewrite rules.
@@ -34,13 +34,21 @@ Registration examples:
 
 | Season route | Preview |
 | --- | --- |
-| `/#/tournaments/mlbb/2026` | Free registration with Gmail, team logo and lineup |
-| `/#/tournaments/codm/2026` | Free registration |
-| `/#/tournaments/valorant/2026` | Registration full |
+| `/#/tournaments/mlbb/2026` | Registration open: rules, then Register Now linking to `/register` with Gmail, team logo and lineup |
+| `/#/tournaments/codm/2026` | Starting: no registration section |
+| `/#/tournaments/valorant/2026` | Starting: no registration section |
 | `/#/tournaments/basketball/2026` | Formal in-person registration and payment instructions |
-| Any 2024 or 2025 season | Registration closed |
+| Any 2024 or 2025 season | Completed: no registration section |
+
+Only competitions with status `Registration open` display rules and registration options. Basketball highlights that online registration is unavailable. Rules currently use owner-requested mock copy for design review and must be replaced with approved policy before launch. Repeated sample labels are hidden for visual review; form submission remains explicitly preview-only. Direct `/register` links accept only open, free competitions with available slots; other states show an unavailable message.
 
 These states are illustrative, not live availability or permanent fee rules. Registration forms only preview the pending-review screen: no data is uploaded, saved or emailed, and no slot is reserved. Use sample details when testing.
+
+## Highlights and animation
+
+Home Highlights uses the videos in `public/highlights/`, listed with a title and unique ID in `src/highlights.js`. Add supplied MP4 files there and add one entry per video to the list. One video hides the navigation arrows; multiple videos enable previous/next cycling. Videos keep their natural proportions and loop silently while visible, pausing offscreen. The home preview has no caption, counter or pause button. Selecting a highlight opens a video-only overlay over a blurred page and plays with sound, pausing the preview underneath. A plain × is the only visible control; Escape, Close or clicking outside the video returns focus and resumes the silent preview. No card, heading, playback bars or play icons appear in the overlay. Autoplay remains subject to browser/device settings. Supply captions with any speech-based clips before publishing.
+
+Home tournament/news cards reveal once on scroll and stay visible with reduced motion or keyboard focus. Registration-open season banners show the current preview slot count at the top right; live capacity enforcement still requires the planned backend.
 
 ## Checks
 
