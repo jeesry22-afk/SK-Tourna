@@ -110,7 +110,7 @@ function TeamForm({ category, season, settings }) {
       }}
     >
       <p className="registration-preview">
-        UI preview. Use sample details only. Nothing is uploaded, saved or
+        UI preview. Nothing is uploaded, saved or
         emailed.
       </p>
       {error && (
@@ -306,6 +306,7 @@ function TeamForm({ category, season, settings }) {
 function PaidInstructions({ season }) {
   return (
     <div className="paid-instructions">
+      <p className="no-online-registration"><strong>No online registration</strong><br />Register in person following the organizer’s official instructions below.</p>
       <h3>Official Registration Instructions</h3>
       <p>
         Teams wishing to participate in {season.name} must complete registration
@@ -353,7 +354,7 @@ function PaidInstructions({ season }) {
         </li>
       </ol>
       <p className="registration-preview">
-        Announcement preview. The fee, venue, schedule and official contact
+        The fee, venue, schedule and official contact
         details have not yet been supplied. No payments are accepted on this
         website.
       </p>
@@ -361,51 +362,45 @@ function PaidInstructions({ season }) {
   );
 }
 
-export default function Registration({ category, season }) {
+export default function Registration({ category, season, formPage = false }) {
   const settings = registrationFor(season);
-  const [open, setOpen] = useState(false);
-  const heading = useRef(null);
-  useEffect(() => {
-    if (open) heading.current?.focus();
-  }, [open]);
   const full = settings.state === "full";
   const closed = settings.state === "closed";
-  return (
-    <section className="registration-section" aria-label="Season registration">
-      <div className="registration-summary">
-        <div>
-          <h2>Team registration</h2>
-          <p>
-            {closed
-              ? "Registration for this season has ended."
-              : full
-                ? "All available team slots are currently held or confirmed."
-                : settings.mode === "paid"
-                  ? "In-person registration and payment."
-                  : "Free registration · Organizer review required"}
-          </p>
-        </div>
-        {!closed && (
-          <button
-            className="button primary"
-            aria-expanded={open}
-            aria-controls="registration-panel"
-            onClick={() => setOpen((value) => !value)}
-          >
-            {open
-              ? "Close registration"
-              : full
-                ? "Registration Full"
-                : settings.mode === "paid"
-                  ? "Registration Instructions"
-                  : "Register Team"}
-          </button>
-        )}
+  const seasonUrl = `#/tournaments/${category.id}/${season.id}`;
+  if (closed || (formPage && (settings.mode !== "free" || full)))
+    return formPage ? (
+      <div className="container page">
+        <h1>Online registration unavailable</h1>
+        <p>This competition is not accepting online registrations.</p>
+        <a className="button outline" href={seasonUrl}>Back to competition</a>
       </div>
-      {!closed && open && (
-        <div id="registration-panel" className="registration-panel">
+    ) : null;
+  if (formPage) return (
+    <div className="container page">
+      <a className="button outline" href={seasonUrl}>Back to competition rules</a>
+      <div className="section-title"><h1>Register your team</h1></div>
+      <p>{season.name}</p>
+      <TeamForm key={`${category.id}-${season.id}`} category={category} season={season} settings={settings} />
+    </div>
+  );
+  return (
+    <section className="registration-section" aria-label="Competition rules and registration">
+      <div className="registration-panel">
+        <div className="section-title"><h2>Rules</h2></div>
+        <div className="registration-rules competition-rules">
+          <ol>
+            <li>Each team must register five starting players and may include one substitute.</li>
+            <li>A player may represent only one team in this competition. All player details must be complete before submission.</li>
+            <li>Teams must check in at least 30 minutes before their scheduled match. The team captain is responsible for communicating with the organizers.</li>
+            <li>{category.id === "basketball" ? "Players must wear matching team jerseys and appropriate court shoes. Jewelry must be removed before entering the court." : "Players must use their registered game accounts and prepare their own devices, internet connection and required game updates."}</li>
+            <li>Cheating, abusive language and unsportsmanlike conduct may result in disqualification.</li>
+            <li>Report match concerns to the organizers immediately. Organizer decisions on disputes and competition conduct are final.</li>
+          </ol>
+        </div>
+      </div>
+        <div className="registration-panel">
           <div className="section-title">
-            <h2 ref={heading} tabIndex={-1}>
+            <h2>
               {full
                 ? "Registration Full"
                 : settings.mode === "paid"
@@ -426,7 +421,7 @@ export default function Registration({ category, season }) {
                 a slot become available.
               </p>
               <p className="registration-preview">
-                Sample full-capacity state. No request has been sent.
+                No request has been sent.
               </p>
             </div>
           ) : settings.mode === "paid" ? (
@@ -451,20 +446,11 @@ export default function Registration({ category, season }) {
                   Confirmed teams and lineups will be published by the organizer
                   after all slots are confirmed.
                 </p>
-                <strong>
-                  {settings.remaining} of {settings.capacity} slots available ·
-                  Sample availability
-                </strong>
               </div>
-              <TeamForm
-                category={category}
-                season={season}
-                settings={settings}
-              />
+              <a className="button primary" href={`${seasonUrl}/register`}>Register Now</a>
             </>
           )}
         </div>
-      )}
     </section>
   );
 }

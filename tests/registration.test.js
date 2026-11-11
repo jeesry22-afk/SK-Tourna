@@ -15,6 +15,12 @@ const valid = () => ({
     birthDate: "",
   })),
 });
+test("registration requires an explicitly open competition status", () => {
+  for (const status of ["Starting", "In progress", "Completed", "Coming soon", undefined]) {
+    assert.equal(registrationFor({ category: "mlbb", year: "2026", status }).state, "closed");
+  }
+  assert.equal(registrationFor({ category: "mlbb", year: "2026", status: "Registration open" }).state, "open");
+});
 test("registration samples distinguish free, paid, full and historical seasons", () => {
   assert.equal(
     registrationFor({ category: "mlbb", year: "2026" }).mode,
@@ -25,7 +31,7 @@ test("registration samples distinguish free, paid, full and historical seasons",
     "paid",
   );
   assert.equal(
-    registrationFor({ category: "valorant", year: "2026" }).state,
+    registrationFor({ category: "valorant", year: "2026", status: "Registration open" }).state,
     "full",
   );
   assert.equal(

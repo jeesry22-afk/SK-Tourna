@@ -1,4 +1,6 @@
 export function seasonStatus(status) {
+  if (status === "Registration open")
+    return { label: status, tone: "registration-open" };
   if (status === "In progress" || status === "Starting")
     return { label: "Starting", tone: "starting" };
   if (status === "Coming soon" || status === "Upcoming")

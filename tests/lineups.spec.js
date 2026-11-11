@@ -6,7 +6,7 @@ test("season teams open their sample lineups without social links", async ({
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   for (const [category, year, width] of [
-    ["mlbb", "2026", 320],
+    ["mlbb", "2025", 320],
     ["basketball", "2024", 768],
     ["valorant", "2025", 1440],
     ["codm", "2026", 360],

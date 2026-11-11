@@ -1027,6 +1027,26 @@ footer {
   border-radius: 7px;
   background: #fff;
 }
+.competition-rules {
+  color: #000;
+}
+.competition-rules ol {
+  padding-left: 24px;
+  line-height: 1.8;
+}
+.competition-rules li + li {
+  margin-top: 14px;
+}
+.no-online-registration {
+  background: #fff4c2;
+  border-left: 5px solid #b47b00;
+  padding: 18px;
+  color: #493400;
+}
+.ribbon-registration-open {
+  background: #173d96;
+  color: #fff;
+}
 .news-registration-link {
   margin-block: 24px;
 }
@@ -1055,6 +1075,7 @@ footer {
 }
 .registration-panel > .section-title h2 {
   font-size: clamp(30px, 4vw, 44px);
+  color: #000;
 }
 .registration-rules,
 .registration-form,
@@ -1370,6 +1391,25 @@ footer {
   .roster-list li > span:last-child {
     font-size: 12px;
   }
+}
+.season-hero.has-slots { padding-top: 78px; }
+.slots-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 15px 9px 22px;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  background: #ffe064;
+  color: #111;
+}
+.slots-badge strong { font-size: 21px; font-weight: 900; line-height: 1; }
+.slots-badge span { font-size: 12px; font-weight: 700; }
+@media (max-width: 699px) {
+  .season-hero.has-slots { padding-top: 74px; }
+  .slots-badge { top: 14px; right: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lineup-card {

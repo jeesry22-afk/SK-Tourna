@@ -13,7 +13,7 @@ test("keyboard navigation reaches seasons and scrolls a contained bracket", asyn
   await expect(
     page.getByRole("heading", { name: "Mobile Legends", exact: true }),
   ).toBeVisible();
-  await page.goto("/#/tournaments/mlbb/2026");
+  await page.goto("/#/tournaments/codm/2026");
   await page.getByRole("button", { name: "Bracket", exact: true }).focus();
   await page.keyboard.press("Enter");
   const bracket = page.getByRole("region", {

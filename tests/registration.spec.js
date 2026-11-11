@@ -17,12 +17,22 @@ test("free registration validates sample details and previews pending review wit
   });
   await page.setViewportSize({ width: 360, height: 950 });
   await page.goto("/#/tournaments/mlbb/2026");
+  await expect(page.getByRole("group", { name: "Season view" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Match results" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Rules", exact: true })).toBeVisible();
+  await expect(page.locator(".registration-summary")).toHaveCount(0);
+  await expect(page.locator(".competition-rules li")).toHaveCount(6);
+  await expect(page.locator(".competition-rules")).toHaveCSS("color", "rgb(0, 0, 0)");
+  await expect(page.locator(".preview-strip")).toHaveCount(0);
+  await expect(page.locator(".registration-form")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/registration-rules-360.png", fullPage: true });
   await page
-    .getByRole("button", { name: "Register Team", exact: true })
+    .getByRole("link", { name: "Register Now", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Register your team" }),
-  ).toBeFocused();
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/2026\/register$/);
   await page.getByLabel("Team name", { exact: true }).fill("Sample test team");
   await page.getByLabel("Representative’s Gmail").fill("sample@example.org");
   await page
@@ -82,9 +92,9 @@ test("registration states and paid instructions are usable across phone and desk
   for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 950 });
     await page.goto("/#/tournaments/basketball/2026");
-    await page
-      .getByRole("button", { name: "Registration Instructions", exact: true })
-      .click();
+    await expect(page.locator(".season-tabs, .match-list, .bracket, .team-grid")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Rules", exact: true })).toBeVisible();
+    await expect(page.locator(".no-online-registration")).toContainText("No online registration");
     await expect(
       page.getByRole("heading", { name: "Official Registration Instructions" }),
     ).toBeVisible();
@@ -100,14 +110,11 @@ test("registration states and paid instructions are usable across phone and desk
       fullPage: true,
     });
     await page.goto("/#/tournaments/valorant/2026");
-    await page
-      .getByRole("button", { name: "Registration Full", exact: true })
-      .click();
-    await expect(page.getByText(/We regret to inform you/)).toBeVisible();
+    await expect(page.locator(".registration-section")).toHaveCount(0);
     await expect(page.locator(".registration-form")).toHaveCount(0);
     await page.goto("/#/tournaments/mlbb/2026");
     await page
-      .getByRole("button", { name: "Register Team", exact: true })
+      .getByRole("link", { name: "Register Now", exact: true })
       .click();
     expect(
       await page.evaluate(
@@ -120,10 +127,12 @@ test("registration states and paid instructions are usable across phone and desk
     });
   }
   await page.goto("/#/tournaments/mlbb/2025");
-  await expect(
-    page.getByText("Registration for this season has ended."),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Register Team", exact: true }),
-  ).toHaveCount(0);
+  await expect(page.locator(".registration-section")).toHaveCount(0);
+  for (const route of ["mlbb/2025", "codm/2026", "basketball/2026", "valorant/2026"]) {
+    await page.goto(`/#/tournaments/${route}/register`);
+    await expect(page.getByRole("heading", { name: "Online registration unavailable" })).toBeVisible();
+    await expect(page.locator(".registration-form")).toHaveCount(0);
+    await page.getByRole("link", { name: "Back to competition", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${route}$`));
+  }
 });

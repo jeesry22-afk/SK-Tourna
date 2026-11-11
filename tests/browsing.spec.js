@@ -34,6 +34,9 @@ test("public browsing, filtering, formats, news and back navigation", async ({
   await page
     .getByRole("link", { name: "Open SK MLBB 2026", exact: true })
     .click();
+  await expect(page.locator(".season-tabs, .match-list")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Register Now", exact: true })).toBeVisible();
+  await page.goto("/#/tournaments/codm/2026");
   await page.getByRole("button", { name: "Bracket", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Upper bracket", exact: true }),
@@ -97,7 +100,12 @@ test("all category seasons and news articles resolve", async ({ page }) => {
     for (const year of ["2024", "2025", "2026"]) {
       await page.goto(`/#/tournaments/${category}/${year}`);
       await expect(page.locator(".season-hero h1")).toContainText(year);
-      await expect(page.locator(".match-card").first()).toBeVisible();
+      if (year === "2026" && ["mlbb", "basketball"].includes(category)) {
+        await expect(page.locator(".match-card, .season-tabs")).toHaveCount(0);
+        await expect(page.getByRole("heading", { name: "Rules", exact: true })).toBeVisible();
+      } else {
+        await expect(page.locator(".match-card").first()).toBeVisible();
+      }
     }
   }
   for (const article of ["new-season", "follow-season", "formats"]) {
@@ -131,7 +139,7 @@ for (const width of [320, 360, 768, 1440, 1920]) {
       path: `test-results/home-${width}.png`,
       fullPage: true,
     });
-    await page.goto("/#/tournaments/mlbb/2026");
+    await page.goto("/#/tournaments/codm/2026");
     await page.getByRole("button", { name: "Bracket", exact: true }).click();
     await expect(page.locator("body")).toHaveJSProperty("scrollWidth", width);
     await page.screenshot({

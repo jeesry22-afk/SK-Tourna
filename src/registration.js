@@ -3,7 +3,7 @@ export function registrationFor(season) {
   return {
     mode: season.category === "basketball" ? "paid" : "free",
     state:
-      season.year !== "2026"
+      season.status !== "Registration open"
         ? "closed"
         : season.category === "valorant"
           ? "full"

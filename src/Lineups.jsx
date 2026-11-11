@@ -40,7 +40,7 @@ function Roster({ team, category, season, onClose }) {
         </button>
       </div>
       <p className="roster-notice">
-        Sample lineup · Official players not yet announced.
+        Official players not yet announced.
       </p>
       <ol className="roster-list">
         {roles[category.id].map((role, index) => (

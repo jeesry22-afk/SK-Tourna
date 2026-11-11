@@ -51,7 +51,7 @@ export function seasonsFor(category) {
       name: `SK ${category.short} 2026`,
       category: category.id,
       format: "Double elimination",
-      status: "In progress",
+      status: ["mlbb", "basketball"].includes(category.id) ? "Registration open" : "In progress",
       date: "November 7 – 22, 2026",
       teams: 4,
     },
@@ -200,9 +200,9 @@ export const news = [
     theme: "blue",
     label: "THE NEXT\nCHAPTER.",
     body: [
-      "This sample announcement demonstrates how SK Manga can share a season launch with the community. Actual tournament dates, venues and registration details will be published by the organizers.",
+      "Get ready for the next season of sports and esports in Manga. Tournament dates, venues and registration details will be published by the organizers.",
       "The public portal brings seasons, match results and tournament progress into one place. Choose a sport, open a season and follow the competition from the opening match to the final.",
-      "All teams, scores and announcements in this prototype are sample content. They are not official tournament records.",
+      "Gather your teammates, review the competition rules and watch for registration announcements for your chosen event.",
     ],
   },
   {
@@ -215,9 +215,9 @@ export const news = [
     theme: "gold",
     label: "FOLLOW\nTHE GAME.",
     body: [
-      "Start with a tournament category, then choose a season. The Matches & results view shows the stage, teams, result and scheduled time for each sample match.",
-      "Use the stage and status filters to narrow the list. Open Bracket for elimination seasons or Standings for a round-robin season.",
-      "The prototype shows illustrative schedules and results only. Organizers will supply official information in a future connected version.",
+      "Start with a tournament category, then choose a season. The Matches & results view shows the teams, result and scheduled time for each match.",
+      "Open Bracket for elimination seasons or Standings for a round-robin season. Select Lineups to view participating teams.",
+      "When registration is open, review the rules and registration instructions before preparing your team. Match details appear once the competition starts.",
     ],
   },
   {
@@ -231,8 +231,8 @@ export const news = [
     label: "PLAY YOUR\nWAY.",
     body: [
       "In single elimination, winning teams advance while a loss ends the run. In double elimination, a lower bracket offers another route to the grand final.",
-      "Round robin pairs every team with the others and ranks the results in a table. This sample uses three points for a win and one for a draw; actual season rules must be set by the organizer.",
-      "Each season in this prototype displays its format so visitors know how to follow the competition.",
+      "Round robin pairs every team with the others and ranks the results in a table. Standings use three points for a win and one for a draw, subject to the organizer's season rules.",
+      "Each season displays its format so visitors know how to follow the competition.",
     ],
   },
 ];

@@ -24,10 +24,10 @@ test("season archive removes search and logo and centers the category heading", 
     await expect(page.locator(".small-game-art")).toHaveCount(0);
     await expect(page.getByText("View season", { exact: true })).toHaveCount(0);
     await expect(
-      page.locator(".season-ribbon").filter({ hasText: "Starting" }),
+      page.locator(".season-ribbon").filter({ hasText: "Registration open" }),
     ).toHaveCount(1);
     await expect(
-      page.locator(".season-ribbon").filter({ hasText: "Starting" }),
+      page.locator(".season-ribbon").filter({ hasText: "Registration open" }),
     ).toBeVisible();
     await expect(
       page.locator(".season-ribbon").filter({ hasText: "Completed" }),

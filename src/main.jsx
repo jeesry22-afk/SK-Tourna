@@ -15,6 +15,7 @@ import IntroductionArt from "./IntroductionArt.jsx";
 import Lineups from "./Lineups.jsx";
 import Registration from "./Registration.jsx";
 import { seasonStatus } from "./season-status.js";
+import { registrationFor } from "./registration.js";
 
 const Arrow = ({ diagonal = false }) => (
   <svg
@@ -122,10 +123,6 @@ function Header({ route }) {
       >
         Skip to content
       </a>
-      <div className="preview-strip">
-        <span className="preview-label">UI PREVIEW</span>
-        <span>Sample content</span>
-      </div>
       <header className="header" ref={header}>
         <div className="container header-inner">
           <Brand />
@@ -604,8 +601,7 @@ function Bracket({ season, matches }) {
         </div>
       </div>
       <p className="section-note">
-        Sample bracket for browsing layout. Grand-final reset and tie-break
-        rules will depend on the organizer's published season rules.
+        Grand-final reset and tie-break rules follow the organizer's published season rules.
       </p>
     </>
   );
@@ -616,7 +612,7 @@ function Standings({ matches }) {
       <div className="bracket-intro">
         <div>
           <h2>Standings</h2>
-          <p>Round-robin standings · Sample results</p>
+          <p>Round-robin standings</p>
         </div>
       </div>
       <div
@@ -667,14 +663,20 @@ function Standings({ matches }) {
 }
 function Season({ category, season }) {
   const [tab, setTab] = useState("Matches & results");
+  const registration = registrationFor(season);
   const matches = matchesFor(season),
     second = season.format === "Round robin" ? "Standings" : "Bracket";
   return (
     <div className="container page">
-      <div className={`season-hero art-${category.color}`}>
+      <div className={`season-hero art-${category.color} ${season.status === "Registration open" ? "has-slots" : ""}`}>
+        {season.status === "Registration open" && (
+          <div className="slots-badge" aria-label={`${registration.remaining} slots available`}>
+            <strong>{registration.remaining}</strong>
+            <span>slots available</span>
+          </div>
+        )}
         <div>
           <div className="season-eyebrow">
-            <span>{category.full}</span>
             <SeasonRibbon status={season.status} />
           </div>
           <h1>{season.name}</h1>
@@ -689,6 +691,7 @@ function Season({ category, season }) {
         category={category}
         season={season}
       />
+      {season.status !== "Registration open" && <>
       <div className="season-tabs" role="group" aria-label="Season view">
         {["Matches & results", second, "Lineups"].map((name) => (
           <button
@@ -736,6 +739,7 @@ function Season({ category, season }) {
       ) : (
         <Bracket season={season} matches={matches} />
       )}
+      </>}
     </div>
   );
 }
@@ -805,6 +809,8 @@ function Route({ route }) {
     if (!category) return <NotFound />;
     if (segments.length === 2) return <Seasons category={category} />;
     const season = seasonsFor(category).find((s) => s.id === segments[2]);
+    if (season && segments.length === 4 && segments[3] === "register")
+      return <Registration key={`${category.id}-${season.id}`} category={category} season={season} formPage />;
     return season && segments.length === 3 ? (
       <Season category={category} season={season} />
     ) : (
