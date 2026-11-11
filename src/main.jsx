@@ -16,6 +16,8 @@ import Lineups from "./Lineups.jsx";
 import Registration from "./Registration.jsx";
 import { seasonStatus } from "./season-status.js";
 import { registrationFor } from "./registration.js";
+import Highlights from "./Highlights.jsx";
+import useScrollReveal from "./useScrollReveal.js";
 
 const Arrow = ({ diagonal = false }) => (
   <svg
@@ -291,8 +293,9 @@ function NewsCard({ article }) {
 }
 
 function Home() {
+  const revealRoot = useScrollReveal();
   return (
-    <>
+    <div className="home-page" ref={revealRoot}>
       <section
         className="container introduction"
         aria-label="SK Manga introduction"
@@ -326,6 +329,7 @@ function Home() {
           </a>
         </div>
       </section>
+      <Highlights />
       <section className="news-section">
         <div className="container section">
           <SectionTitle title="News" />
@@ -341,7 +345,7 @@ function Home() {
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }
 function Tournaments() {

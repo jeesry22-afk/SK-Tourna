@@ -1392,6 +1392,57 @@ footer {
     font-size: 12px;
   }
 }
+.home-page .reveal-pending {
+  opacity: 0;
+  translate: 0 18px;
+  transition: opacity 500ms ease, translate 500ms ease, transform 200ms ease;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.home-page .reveal-pending.is-revealed,
+.home-page .reveal-pending:focus-within {
+  opacity: 1;
+  translate: 0 0;
+}
+.highlights-section {
+  max-width: 1100px;
+}
+.highlights-player {
+  position: relative;
+  padding-inline: 54px;
+}
+.highlights-player video {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+  background: #080d17;
+  border-radius: 8px;
+}
+.highlights-player .highlight-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 54px;
+  background: var(--navy, #102b51);
+  color: #fff;
+  font-size: 36px;
+  line-height: 1;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.highlight-previous { left: 0; }
+.highlight-next { right: 0; }
+.highlights-player .highlight-nav:hover { background: var(--blue); }
+.highlight-open { display: block; width: fit-content; max-width: 100%; padding: 0; margin: auto; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+.highlight-dialog { margin: 0; padding: 56px 16px 40px; width: 100vw; height: 100dvh; max-width: none; max-height: none; overflow: hidden; border: 0; border-radius: 0; background: transparent; }
+.highlight-dialog[open] { display: grid; place-items: center; }
+.highlight-dialog::backdrop { background: #050d1b80; backdrop-filter: blur(12px); }
+.highlight-close { position: absolute; top: 10px; right: 14px; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #fff; text-shadow: 0 1px 4px #000; font-size: 36px; line-height: 1; cursor: pointer; }
+.highlight-dialog video { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 96px); object-fit: contain; }
 .season-hero.has-slots { padding-top: 78px; }
 .slots-badge {
   position: absolute;
@@ -1408,10 +1459,14 @@ footer {
 .slots-badge strong { font-size: 21px; font-weight: 900; line-height: 1; }
 .slots-badge span { font-size: 12px; font-weight: 700; }
 @media (max-width: 699px) {
+  .highlights-player { padding-inline: 0; padding-bottom: 58px; }
+  .highlights-player:not(.has-navigation) { padding-bottom: 0; }
+  .highlights-player .highlight-nav { top: auto; bottom: 0; transform: none; height: 44px; }
   .season-hero.has-slots { padding-top: 74px; }
   .slots-badge { top: 14px; right: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .home-page .reveal-pending { opacity: 1; translate: none; }
   .lineup-card {
     transition: none;
   }
