@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import PublicLayout from "../layouts/PublicLayout.jsx";
-import ErrorBoundary from "./ErrorBoundary.jsx";
+import { DemoAuthProvider } from "../features/admin/DemoAuth.jsx";
+import { adminRouteInfo } from "../features/admin/navigation.js";
 import Route from "./routes.jsx";
 
 export default function App() {
@@ -16,15 +16,14 @@ export default function App() {
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
   useEffect(() => {
-    document.title = `${route.startsWith("/tournaments") ? "Tournaments" : route.startsWith("/news") ? "News" : "Home"} | SK Manga`;
+    const admin = adminRouteInfo(route);
+    document.title = admin ? `${admin.label} | SK Manga Admin` : `${route.startsWith("/tournaments") ? "Tournaments" : route.startsWith("/news") ? "News" : "Home"} | SK Manga`;
     main.current?.focus({ preventScroll: true });
   }, [route]);
   return (
-    <PublicLayout route={route} mainRef={main}>
-      <ErrorBoundary key={route}>
-        <Route route={route} />
-      </ErrorBoundary>
-    </PublicLayout>
+    <DemoAuthProvider>
+      <Route route={route} mainRef={main} />
+    </DemoAuthProvider>
   );
 }
 

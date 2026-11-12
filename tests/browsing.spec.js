@@ -118,13 +118,12 @@ test("all category seasons and news articles resolve", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("reserved admin paths and invalid public routes retain the not-found page", async ({ page }) => {
+test("invalid public routes retain the not-found page", async ({ page }) => {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   for (const route of [
-    "/admin",
-    "/admin/tournaments",
-    "/admin/registrations",
+    "/administrator",
+    "/admin-login-extra",
     "/tournaments/mlbb/unknown",
     "/tournaments/mlbb/2026/unknown",
     "/news/unknown",

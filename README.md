@@ -58,8 +58,20 @@ shell lives in `src/layouts/PublicLayout.jsx`; imported images and global CSS li
 in `src/assets/` and `src/styles/`. Public video URLs remain in `public/highlights/`.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the directory tree, complete
-migration map, data flow and future protected `/#/admin` architecture. Admin paths
-currently retain the existing not-found response; no admin UI or auth was added.
+migration map, data flow and public/admin layout separation.
+
+## Development admin preview
+
+Open `/#/admin-login` and sign in with username `admin` and password `admin123`.
+This is an explicitly development-only client-side login, not real security.
+It uses a browser-tab `sessionStorage` marker and grants no server access. Do not
+enter real credentials or sensitive information.
+
+The responsive `/#/admin` workspace has read-only tournament, season, team,
+highlight and news views derived from the existing public fixtures. Registrations
+is clearly not connected; no submissions or management changes are saved. Logout
+clears the demo session. See [docs/ADMIN.md](docs/ADMIN.md) for all routes, created
+and modified files, limitations and backend follow-up.
 
 ## Checks
 
@@ -73,6 +85,6 @@ Browser tests use installed Microsoft Edge by default and start their own server
 
 ## Scope
 
-There is no backend, applicant account system, organizer dashboard, live score feed, actual registration, payment processing or deployment. Brackets use static sample matches, not a tournament-generation engine. Standings use sample points and tie-break rules. Google Fonts requires network access; system fallbacks are available.
+There is no backend, applicant account system, production organizer authentication, live score feed, actual registration, payment processing or deployment. The admin control panel is a read-only development preview. Brackets use static sample matches, not a tournament-generation engine. Standings use sample points and tie-break rules. Google Fonts requires network access; system fallbacks are available.
 
 See [DESIGN.md](DESIGN.md) for the current interface decisions and [docs/REGISTRATION.md](docs/REGISTRATION.md) for agreed registration behavior and backend follow-up.

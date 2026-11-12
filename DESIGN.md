@@ -4,6 +4,12 @@
 
 Public browsing and registration previews for Sangguniang Kabataan, Barangay Manga, Matanao. Visitors browse categories, seasons, results, brackets, standings, team lineups and news. Organizer workflows and live registration belong to the future backend.
 
+Phase 2 adds an independent, read-only admin development preview at `/#/admin-login`
+and `/#/admin`. Its navy sidebar, white topbar, restrained SK accents and scoped
+styles leave the public interface unchanged. The demo login provides no real
+security. See [admin scope and behavior](docs/ADMIN.md); live organizer operations
+remain future backend work.
+
 Teams, results, schedules, capacity and news remain demonstration data. Repeated sample labels and the preview strip are intentionally hidden for visual review; this does not make the data official. Forms and submission outcomes still explain that nothing is sent or reserved. Use the supplied SK seal without alteration. Category/news covers and team initials are illustrative, not official game artwork or real player photos.
 
 The visual direction is civic sports editorial: white surfaces, navy text, restrained SK blue/red/yellow accents, strong condensed section headings and readable sans-serif body text. Original geometric backgrounds and diagonal cover artwork support the sports identity without overpowering content.

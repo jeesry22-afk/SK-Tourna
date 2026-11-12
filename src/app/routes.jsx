@@ -9,11 +9,13 @@ import RegistrationPage from "../pages/public/Registration.jsx";
 import News from "../pages/public/News.jsx";
 import Article from "../pages/public/Article.jsx";
 import NotFound from "../pages/public/NotFound.jsx";
+import PublicLayout from "../layouts/PublicLayout.jsx";
+import { adminRouteInfo } from "../features/admin/navigation.js";
+import AdminRoutes from "./adminRoutes.jsx";
+import ErrorBoundary from "./ErrorBoundary.jsx";
 
-export default function Route({ route }) {
+function PublicRoute({ route }) {
   const segments = route.split("/").filter(Boolean);
-  // Reserved for future authenticated admin routes; see docs/ARCHITECTURE.md.
-  if (segments[0] === "admin") return <NotFound />;
   if (!segments.length) return <Home />;
   if (segments[0] === "tournaments") {
     if (segments.length === 1) return <Tournaments />;
@@ -39,4 +41,16 @@ export default function Route({ route }) {
     );
   }
   return <NotFound />;
+}
+
+export default function Route({ route, mainRef }) {
+  const admin = adminRouteInfo(route);
+  if (admin) return <AdminRoutes info={admin} mainRef={mainRef} />;
+  return (
+    <PublicLayout route={route} mainRef={mainRef}>
+      <ErrorBoundary key={route}>
+        <PublicRoute route={route} />
+      </ErrorBoundary>
+    </PublicLayout>
+  );
 }

@@ -1,8 +1,10 @@
 # Application architecture
 
-This is a structural refactor of the existing public React/Vite prototype. It
-retains the hand-written hash router, static fixtures, registration previews,
-styles, markup and interactions. No routing dependency or backend was added.
+The React/Vite prototype uses feature-based modules and the existing hand-written
+hash router. Phase 2 adds a read-only admin development preview with a simulated
+login; public fixtures, registration previews, styles and interactions remain
+unchanged. No routing dependency or backend was added. See [ADMIN.md](ADMIN.md)
+for the current admin routes, limitations and complete Phase 2 file list.
 
 ## Entry point and data flow
 
@@ -13,8 +15,10 @@ without adding DOM wrappers. Its `route`, `mainRef` and `children` props keep it
 independent of route matching. The route-keyed error boundary still resets when
 the hash changes.
 
-`src/app/routes.jsx` resolves category, season and article records and passes
-them to public pages. Pages compose domain components from `src/features/`.
+`src/app/routes.jsx` selects login/admin/public areas and resolves public category,
+season and article records. `src/app/adminRoutes.jsx` handles demo session guards
+and the eight admin views. `DemoAuthProvider` in App supplies tab-local demo state.
+Pages compose domain components from `src/features/`.
 Feature modules never import application bootstrap, layouts or pages.
 
 Static category records belong to tournaments; season fixtures, match generation,
@@ -31,10 +35,10 @@ because its consumers are match and bracket components. Only the existing icons
 and empty-state component have consumers across feature/page boundaries and live
 in `src/components/`. `SectionTitle` remains local to Home, its only consumer.
 
-There are no API integrations, shared hooks, general utility modules or admin/auth
-pages today, so there are no speculative `services/`, `hooks/`, `lib/`,
-`pages/admin/`, `pages/auth/` or `features/dashboard/` directories. Create them when
-real consumers or functionality require them.
+There are no API integrations, shared hooks or general utility modules today, so
+there are no speculative `services/`, `hooks/` or `lib/` directories. Admin/auth
+pages and `features/admin/` now have actual consumers. Create further modules
+only when their responsibilities require them.
 
 ## Routes
 
@@ -42,7 +46,7 @@ All paths below are hash paths; `/tournaments` means `/#/tournaments` in the bro
 Keep hash navigation so direct links and browser back/forward work without server
 rewrite rules. Existing empty/trailing-segment handling is unchanged.
 
-| Hash path | Public page / behavior |
+| Hash path | Page / behavior |
 | --- | --- |
 | `/` | Home |
 | `/tournaments` | Tournament categories |
@@ -51,38 +55,33 @@ rewrite rules. Existing empty/trailing-segment handling is unchanged.
 | `/tournaments/:category/:season/register` | Existing registration preview or unavailable notice |
 | `/news` | News feed |
 | `/news/:article` | Article |
-| `/admin`, `/admin/*` | Reserved; existing Page not found response, no admin functionality |
+| `/admin-login` | Development login; already signed-in demo sessions redirect to dashboard |
+| `/admin` | Demo dashboard; signed-out visits redirect to login |
+| `/admin/tournaments`, `/admin/seasons`, `/admin/registrations`, `/admin/teams` | Read-only competition views behind the demo guard |
+| `/admin/highlights`, `/admin/news`, `/admin/settings` | Read-only content and workspace views behind the demo guard |
+| Unknown `/admin/*` | Login if signed out; admin not-found page if signed in |
 | Unknown category, season, article or route | Existing Page not found response |
 
-## Future admin boundary
+## Admin boundary and production follow-up
 
-No admin dashboard, login, organizer tools or authenticated backend exists. The
-router explicitly reserves the first `admin` segment and currently returns the
-same public not-found page as before. A hash namespace is not an authorization
-mechanism. No functional admin interface is exposed by this refactor.
+`AdminLayout` and `PublicLayout` are independent shells selected at the route
+boundary. Login has its own page layout. Admin styles use scoped classes in
+`styles/admin.css`, including overrides for inherited global element selectors;
+the existing public stylesheet is unchanged. Both shells retain route-specific
+focus handling and error recovery.
 
-When real organizer functionality is implemented:
+The admin area currently exposes only public sample records. Its credentials and
+sessionStorage marker are public development fixtures, not security. Bypassing
+the demo guard grants no backend privileges. There are no persistent CRUD actions
+or private records. Unknown admin routes are matched exactly rather than falling
+through to a working management view.
 
-1. Keep application bootstrap and hash navigation in `src/app/`. Dispatch the
-   `/admin` segment to a separate admin route resolver before public routing.
-2. Add actual admin pages under `src/pages/admin/` and an independent
-   `src/layouts/AdminLayout.jsx`. Select layouts at the application route boundary:
-   public routes use `PublicLayout`; authorized admin routes use `AdminLayout`.
-   Never nest AdminLayout inside PublicLayout or import public header/footer into
-   it. Keep main-focus management and error recovery appropriate to each shell.
-3. Require real session/role checks before mounting organizer pages, and enforce
-   authorization independently at every backend operation. Add `pages/auth/` only
-   if the chosen authentication flow actually needs app-owned auth pages.
-4. Reuse domain components and logic from `features/` where appropriate. Add
-   `features/dashboard/` only when a dashboard exists; keep private organizer
-   records separate from public fixtures. Put actual API clients in `services/`
-   when the backend integration is implemented. Follow the validation, privacy,
-   capacity and publishing requirements in [REGISTRATION.md](REGISTRATION.md).
-5. Give admin its own styles. Current global CSS intentionally preserves all
-   public selectors and cascade order, including element selectors such as
-   `main`, `footer` and `table`. Plan public-style scoping as a separately verified
-   change when introducing a second shell; do not assume the current public
-   stylesheet is suitable for admin screens.
+Production organizer functionality must replace this simulation with real
+sessions and server-side role enforcement at every operation. Keep private
+records separate from public fixtures; introduce actual API services when a
+backend exists. Follow the validation, privacy, capacity and publishing
+requirements in [REGISTRATION.md](REGISTRATION.md). See [ADMIN.md](ADMIN.md) for
+session behavior and the remaining backend-dependent work.
 
 ## Assets and styling
 
@@ -142,7 +141,12 @@ There was no `Intro.jsx`; the existing SVG component is `IntroductionArt.jsx`.
 The two former container files (`main.jsx`, `data.js`) were fully split into the
 modules above. No assets, fixture records or existing functions were discarded.
 
-## Source tree
+## Phase 1 source tree
+
+This records the restructuring milestone. Phase 2 adds `app/adminRoutes.jsx`,
+`features/admin/`, `layouts/AdminLayout.jsx`, `layouts/admin/`, `pages/admin/`,
+`pages/auth/AdminLogin.jsx` and `styles/admin.css`; see [ADMIN.md](ADMIN.md) for the
+complete new file list.
 
 ```text
 src/
@@ -217,8 +221,9 @@ remain at their existing locations.
 Run `npm test`, `npm run test:browser` and `npm run build` from the repository
 root. Browser tests use Microsoft Edge by default, with the existing `PW_CHANNEL`
 override. The highlights carousel test intercepts the relocated highlight
-manifest's Vite module URL. Route tests also check that reserved admin paths keep
-the existing not-found response without exposing organizer functionality.
+manifest's Vite module URL. Admin tests cover login, simulated session lifecycle,
+protected routes and responsive read-only views. Public route tests continue to
+verify invalid paths and all existing public behavior.
 
 Refactor verification on November 12, 2026:
 
@@ -235,5 +240,6 @@ Refactor verification on November 12, 2026:
   byte-identical to the baseline build. No screenshot pixel-diff comparison was
   performed; existing responsive, style and interaction assertions passed.
 
-The project still uses sample data and registration previews. Live registration,
-backend authorization and an admin interface remain future work.
+The project still uses sample data and registration previews. The admin interface
+is now a read-only development demo. Live registration, real authorization and
+persistent organizer actions remain future backend work.
