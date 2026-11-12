@@ -46,9 +46,20 @@ These states are illustrative, not live availability or permanent fee rules. Reg
 
 ## Highlights and animation
 
-Home Highlights uses the videos in `public/highlights/`, listed with a title and unique ID in `src/highlights.js`. Add supplied MP4 files there and add one entry per video to the list. One video hides the navigation arrows; multiple videos enable previous/next cycling. Videos keep their natural proportions and loop silently while visible, pausing offscreen. The home preview has no caption, counter or pause button. Selecting a highlight opens a video-only overlay over a blurred page and plays with sound, pausing the preview underneath. A plain × is the only visible control; Escape, Close or clicking outside the video returns focus and resumes the silent preview. No card, heading, playback bars or play icons appear in the overlay. Autoplay remains subject to browser/device settings. Supply captions with any speech-based clips before publishing.
+Home Highlights uses the videos in `public/highlights/`, listed with a title and unique ID in `src/features/highlights/highlights.js`. Add supplied MP4 files there and add one entry per video to the list. One video hides the navigation arrows; multiple videos enable previous/next cycling. Videos keep their natural proportions and loop silently while visible, pausing offscreen. The home preview has no caption, counter or pause button. Selecting a highlight opens a video-only overlay over a blurred page and plays with sound, pausing the preview underneath. A plain × is the only visible control; Escape, Close or clicking outside the video returns focus and resumes the silent preview. No card, heading, playback bars or play icons appear in the overlay. Autoplay remains subject to browser/device settings. Supply captions with any speech-based clips before publishing.
 
 Home tournament/news cards reveal once on scroll and stay visible with reduced motion or keyboard focus. Registration-open season banners show the current preview slot count at the top right; live capacity enforcement still requires the planned backend.
+
+## Project structure
+
+Application bootstrap and hash routing live in `src/app/`, public route pages in
+`src/pages/public/`, and domain components/data in `src/features/`. The public
+shell lives in `src/layouts/PublicLayout.jsx`; imported images and global CSS live
+in `src/assets/` and `src/styles/`. Public video URLs remain in `public/highlights/`.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the directory tree, complete
+migration map, data flow and future protected `/#/admin` architecture. Admin paths
+currently retain the existing not-found response; no admin UI or auth was added.
 
 ## Checks
 

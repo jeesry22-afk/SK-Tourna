@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { registrationFor, validateRegistration } from "../src/registration.js";
+import { registrationFor, validateRegistration } from "../src/features/registrations/registration.js";
 
 const valid = () => ({
   email: "demo@gmail.com",
