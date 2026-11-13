@@ -3,6 +3,7 @@ import { teamScope, teamView } from "../teams/teams.js";
 import { organizerRecords } from "../organizers/accounts.js";
 import { rosterRules } from "../lineups/roster.js";
 import { isScheduleDate, isScheduleInstant, scheduleDate, SCHEDULE_TIME_ZONE } from "./time.js";
+import { readResult } from "./resultRules.js";
 
 const fail = (code, message) => { throw new DemoStorageError(code, message); };
 const editFields = ["homeTeamId", "awayTeamId", "startsAt", "endsAt", "venue", "series"];
@@ -10,15 +11,16 @@ const fields = (input, creating = false) => {
   if (!isPlainObject(input) || Object.keys(input).some(key => ![...editFields, ...(creating ? ["tournamentGameId"] : [])].includes(key))) fail("INVALID_MATCH", "Provide supported scheduling fields only. Game identity, scores and statuses cannot be replaced.");
   validateJson(input); return structuredClone(input);
 };
-function formats(game) { rosterRules(game); return game.gameTypeId === "basketball" ? ["Single game"] : ["Best of 3", "Best of 5"]; }
+function formats(game) { rosterRules(game); return game.gameTypeId === "basketball" ? ["Single game"] : ["Best of 3", "Best of 5", "Best of 1"]; }
 function managed(data) {
   const rows = data.collections.matches.filter(row => Object.hasOwn(row, "scheduleStatus"));
   for (const row of rows) {
     if (!data.collections.tournamentGames.some(game => game.id === row.tournamentGameId) || !["Scheduled", "Cancelled"].includes(row.scheduleStatus) ||
         row.timeZone !== SCHEDULE_TIME_ZONE || !isScheduleInstant(row.startsAt) || !isScheduleInstant(row.endsAt) || row.endsAt <= row.startsAt ||
         typeof row.homeTeamId !== "string" || !row.homeTeamId || typeof row.awayTeamId !== "string" || !row.awayTeamId || row.homeTeamId === row.awayTeamId ||
-        typeof row.venue !== "string" || !row.venue.trim() || row.venue.length > 160 || !["Single game", "Best of 3", "Best of 5"].includes(row.series) ||
+        typeof row.venue !== "string" || !row.venue.trim() || row.venue.length > 160 || !["Single game", "Best of 1", "Best of 3", "Best of 5"].includes(row.series) ||
         (row.scheduleStatus === "Scheduled" ? row.cancelledAt !== null : !isScheduleInstant(row.cancelledAt))) fail("INVALID_MATCH", "Saved schedule data is invalid. No fixture or schedule was replaced.");
+    if (Object.hasOwn(row, "result")) readResult(row, data.collections.tournamentGames.find(game => game.id === row.tournamentGameId));
   }
   return rows;
 }
@@ -46,6 +48,10 @@ function checked(data, input, current, timestamp) {
   const value = { ...current, ...input }, game = data.collections.tournamentGames.find(game => game.id === value.tournamentGameId);
   if (!game) fail("INVALID_MATCH", "Choose an existing competition.");
   const supported = formats(game);
+  if (current && Object.hasOwn(current, "result")) {
+    readResult(current, game);
+    if (["homeTeamId", "awayTeamId", "series"].some(key => value[key] !== current[key])) fail("RESULT_IDENTITY_LOCKED", "Result work exists. Preserve the original participants and format; create another match for a different pairing.");
+  }
   if (typeof value.homeTeamId !== "string" || typeof value.awayTeamId !== "string" || value.homeTeamId === value.awayTeamId ||
       !participants(data, game.id, value.homeTeamId, value.awayTeamId).eligible) fail("INVALID_PARTICIPANTS", "Choose two distinct eligible confirmed teams from this competition.");
   const changesParticipantsOrTime = !current || ["homeTeamId", "awayTeamId", "startsAt", "endsAt"].some(key => current[key] !== value[key]);
@@ -93,6 +99,7 @@ export function createMatchScheduling(store, { now = () => new Date().toISOStrin
       const row = await store.update("matches", id, data => {
         const current = find(data, caller, id); expected(current, approval);
         if (current.scheduleStatus !== "Scheduled") fail("INVALID_TRANSITION", "This schedule has already been cancelled.");
+        if (readResult(current, data.collections.tournamentGames.find(game => game.id === current.tournamentGameId)).history.length) fail("RESULT_FINALIZED", "A finalized result exists. Review results separately; this match cannot be cancelled through schedule editing.");
         view(data, current); snapshot = data; return { scheduleStatus: "Cancelled", cancelledAt: now() };
       });
       notify(); return view(snapshot, row);
@@ -109,3 +116,5 @@ export function createMatchScheduling(store, { now = () => new Date().toISOStrin
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
   };
 }
+
+export { managed as matchRecords, view as matchView };

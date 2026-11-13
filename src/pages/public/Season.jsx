@@ -14,7 +14,8 @@ import { registrations } from "../../app/registrationServices.js";
 import { tournamentGames } from "../../app/gameServices.js";
 import { managedTeams } from "../../app/teamServices.js";
 import PublicSchedule from "../../features/matches/PublicSchedule.jsx";
-import { matchScheduling } from "../../app/matchServices.js";
+import { matchScheduling, matchResults } from "../../app/matchServices.js";
+import PublicStandings from "../../features/matches/PublicStandings.jsx";
 
 export default function Season({ category, season }) {
   const [tab, setTab] = useState("Matches & results");
@@ -24,7 +25,7 @@ export default function Season({ category, season }) {
   const registration = demoGame?.settings || registrationFor(season);
   const open = displaySeason.status === "Registration open";
   const matches = matchesFor(season),
-    second = season.format === "Round robin" ? "Standings" : "Bracket";
+    second = (demoGame?.format || season.format) === "Round robin" ? "Standings" : "Bracket";
   return (
     <div className="container page">
       <div className={`season-hero art-${category.color} ${open ? "has-slots" : ""}`}>
@@ -51,7 +52,7 @@ export default function Season({ category, season }) {
         season={season}
         demoGame={demoGame}
       />}
-      {open && <PublicSchedule service={matchScheduling} games={tournamentGames} teams={managedTeams} registrations={registrations} gameId={`${category.id}-${season.id}`} />}
+      {open && <PublicSchedule service={matchScheduling} results={matchResults} games={tournamentGames} teams={managedTeams} registrations={registrations} gameId={`${category.id}-${season.id}`} />}
       {!open && <>
       <div className="season-tabs" role="group" aria-label="Season view">
         {["Matches & results", second, "Lineups"].map((name) => (
@@ -66,7 +67,7 @@ export default function Season({ category, season }) {
         ))}
       </div>
       {tab === "Matches & results" ? (
-        <PublicSchedule service={matchScheduling} games={tournamentGames} teams={managedTeams} registrations={registrations} gameId={`${category.id}-${season.id}`} fallback={<section aria-label="Match results">
+        <PublicSchedule service={matchScheduling} results={matchResults} games={tournamentGames} teams={managedTeams} registrations={registrations} gameId={`${category.id}-${season.id}`} fallback={<section aria-label="Match results">
           <div className="section-title">
             <div>
               <h2>Matches & results</h2>
@@ -97,7 +98,7 @@ export default function Season({ category, season }) {
           )}
         />
       ) : second === "Standings" ? (
-        <Standings matches={matches} />
+        <PublicStandings results={matchResults} schedules={matchScheduling} games={tournamentGames} teams={managedTeams} registrations={registrations} gameId={`${category.id}-${season.id}`} fallback={<Standings matches={matches} />} />
       ) : (
         <Bracket season={season} matches={matches} />
       )}

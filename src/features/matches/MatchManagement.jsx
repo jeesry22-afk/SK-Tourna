@@ -4,12 +4,13 @@ import { useRegistrationData } from "../registrations/useRegistrationData.js";
 import { scheduleTime, SCHEDULE_ZONE_LABEL } from "./time.js";
 import MatchForm from "./MatchForm.jsx";
 
-export default function MatchManagement({ service, games, teams, registrations, actor, gameId = "" }) {
+export default function MatchManagement({ service, results, games, teams, registrations, actor, gameId = "" }) {
   const [competition, setCompetition] = useState(""), [date, setDate] = useState(""), [status, setStatus] = useState(""), [upcoming, setUpcoming] = useState(false);
   const [editing, setEditing] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(""), [message, setMessage] = useState("");
   const load = useCallback(() => service.list({ role: actor.role, ...(actor.id ? { id: actor.id } : {}) }, { gameId: gameId || competition, date, status, upcoming }), [service, actor.role, actor.id, gameId, competition, date, status, upcoming]);
   const { loading, data, error: loadError, refresh } = useRegistrationData(service, games, load);
   useEffect(() => { const stopTeams = teams.subscribe(refresh), stopRegistrations = registrations.subscribe(refresh); return () => { stopTeams(); stopRegistrations(); }; }, [teams, registrations, refresh]);
+  useEffect(() => results.subscribe(refresh), [results, refresh]);
   const cancel = async row => {
     if (busy || !window.confirm("Cancel this local match schedule? This releases the teams' reserved time. Cancellation cannot be reopened in this demo.")) return;
     setBusy(true); setError(""); setMessage("");
@@ -41,7 +42,7 @@ export default function MatchManagement({ service, games, teams, registrations, 
           { key: "time", label: "Schedule", render: row => <span className="admin-record-title">{scheduleTime(row.startsAt)}<small>Until {scheduleTime(row.endsAt)}</small></span> },
           { key: "venue", label: "Venue / lobby" }, { key: "series", label: "Format" },
           { key: "status", label: "Status", render: row => <span className="admin-record-title"><StatusBadge>{row.effectiveStatus}</StatusBadge>{row.eligibilityIssue && <small>{row.eligibilityIssue}</small>}</span> },
-          { key: "actions", label: "Actions", render: row => row.scheduleStatus === "Scheduled" ? <div className="team-actions"><button className="admin-button admin-button-secondary" disabled={busy || !!editing} onClick={() => { setEditing(row); setMessage(""); setError(""); }}>Edit schedule</button><button className="admin-button admin-button-secondary" disabled={busy || !!editing} onClick={() => cancel(row)}>Cancel match</button></div> : "Cancelled (terminal)" },
+          { key: "actions", label: "Actions", render: row => row.scheduleStatus === "Scheduled" ? <div className="team-actions"><button className="admin-button admin-button-secondary" disabled={busy || !!editing} onClick={() => { setEditing(row); setMessage(""); setError(""); }}>Edit schedule</button><button className="admin-button admin-button-secondary" disabled={busy || !!editing || !!row.result?.history.length} onClick={() => cancel(row)}>Cancel match</button></div> : "Cancelled (terminal)" },
         ]} />}
       </>}
     </AdminPanel>

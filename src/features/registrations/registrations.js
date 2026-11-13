@@ -7,7 +7,7 @@ import { activeRegistrationRosters, rosterRules } from "../lineups/roster.js";
 const fail = (code, message) => { throw new DemoStorageError(code, message); };
 const identity = value => value.trim().normalize("NFC").replace(/\s+/g, " ").toLowerCase();
 const playerKey = (player, category) => category === "mlbb" ? `${identity(player.gameId)}:${identity(player.zone)}` : identity(player.gameId);
-const publicGame = (data, game) => ({ id: game.id, name: game.name, status: game.status, gameTypeId: game.gameTypeId,
+const publicGame = (data, game) => ({ id: game.id, name: game.name, status: game.status, format: game.format, gameTypeId: game.gameTypeId,
   seasonName: data.collections.seasons.find(row => row.id === game.seasonId)?.name || "Unknown season",
   gameTypeName: data.collections.gameTypes.find(row => row.id === game.gameTypeId)?.name || "Unknown game type" });
 

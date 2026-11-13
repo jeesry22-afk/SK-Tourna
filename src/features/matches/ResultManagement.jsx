@@ -1,0 +1,34 @@
+import { useCallback, useEffect, useState } from "react";
+import { AdminPanel, AdminTable, StatusBadge } from "../admin/ManagementUI.jsx";
+import { useRegistrationData } from "../registrations/useRegistrationData.js";
+import ResultForm from "./ResultForm.jsx";
+import StandingsTable from "./StandingsTable.jsx";
+
+export default function ResultManagement({ service, schedules, games, teams, registrations, actor, gameId = "" }) {
+  const [competition, setCompetition] = useState(""), [status, setStatus] = useState(""), [editing, setEditing] = useState(null), [message, setMessage] = useState("");
+  const selected = gameId || competition;
+  const load = useCallback(async () => ({ ...await service.list({ role: actor.role, ...(actor.id ? { id: actor.id } : {}) }, { gameId: selected, status }), standings: selected ? await service.standings({ role: actor.role, ...(actor.id ? { id: actor.id } : {}) }, selected) : null }), [service, actor.role, actor.id, selected, status]);
+  const { loading, data, error, refresh } = useRegistrationData(service, games, load);
+  useEffect(() => { const stops = [schedules, teams, registrations].map(source => source.subscribe(refresh)); return () => stops.forEach(stop => stop()); }, [schedules, teams, registrations, refresh]);
+  const current = data?.matches.find(row => row.id === editing?.id);
+  return <AdminPanel title="Match results and standings" description="Temporary browser-local demo. Result edits are separate from schedule edits. Frontend permissions are not production security.">
+    {message && <p className="organizer-success" role="status">{message}</p>}
+    {error ? <p className="admin-form-error" role="alert">{error} <button className="admin-button admin-button-secondary" onClick={refresh}>Retry results</button></p> : loading ? <p>Loading results…</p> : data && <>
+      <div className="admin-toolbar">
+        {!gameId && <label>Competition<select aria-label="Result competition" value={competition} onChange={event => { setCompetition(event.target.value); setEditing(null); setMessage(""); }}><option value="">All competitions</option>{data.games.map(game => <option key={game.id} value={game.id}>{game.name}</option>)}</select></label>}
+        <label>Status<select aria-label="Result status" value={status} onChange={event => { setStatus(event.target.value); setEditing(null); }}><option value="">All result statuses</option>{["Not recorded", "Draft", "Finalized", "Correction draft"].map(value => <option key={value}>{value}</option>)}</select></label>
+      </div>
+      {!data.matches.length ? <p className="admin-empty-state">No demo matches match these result filters. Create a schedule with confirmed teams first.</p> : <AdminTable label="Match results" rows={data.matches} rowKey={row => row.id} columns={[
+        { key: "match", label: "Match", render: row => <span className="admin-record-title">{row.homeName} vs {row.awayName}<small>{row.gameName} · {row.series}</small></span> },
+        { key: "schedule", label: "Schedule state", render: row => <span><StatusBadge>{row.effectiveStatus}</StatusBadge>{row.eligibilityIssue && <small>{row.eligibilityIssue}</small>}</span> },
+        { key: "result", label: "Result", render: row => <span className="admin-record-title"><StatusBadge>{row.resultStatus}</StatusBadge><small>{row.finalResult ? `${row.finalResult.homeScore} : ${row.finalResult.awayScore} · Winner: ${row.finalResult.winnerTeamId === row.homeTeamId ? row.homeName : row.awayName}` : "No public final"}</small></span> },
+        { key: "actions", label: "Actions", render: row => <button className="admin-button admin-button-secondary" onClick={() => { setEditing(row); setMessage(""); }}>Open results</button> },
+      ]} />}
+      {editing && <ResultForm key={`${editing.id}:${editing.revision}`} match={editing} blocked={!current || current.scheduleStatus !== "Scheduled" || !current.participantsEligible}
+        onSave={async input => { const row = await service.saveDraft(actor, editing.id, input, { expected: editing, confirmedCorrection: Boolean(editing.finalResult) }); setEditing(row); setMessage("Result draft saved in this browser."); }}
+        onFinalize={async () => { const row = await service.finalize(actor, editing.id, { expected: editing, confirmed: true }); setEditing(row); setMessage("Result finalized in this browser."); }}
+        onReload={async () => { const latest = await service.list(actor, { gameId: editing.tournamentGameId }); setEditing(latest.matches.find(row => row.id === editing.id) || null); }} onClose={() => setEditing(null)} />}
+      <StandingsTable data={data.standings} />
+    </>}
+  </AdminPanel>;
+}
