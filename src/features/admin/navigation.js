@@ -6,6 +6,7 @@ export const adminNavigation = [
   { path: "/admin/teams", label: "Teams", icon: "teams", section: "Competition" },
   { path: "/admin/highlights", label: "Highlights", icon: "play", section: "Content" },
   { path: "/admin/news", label: "News", icon: "news", section: "Content" },
+  { path: "/admin/organizers", label: "Organizers", icon: "teams", section: "Workspace" },
   { path: "/admin/settings", label: "Settings", icon: "settings", section: "Workspace" },
 ];
 

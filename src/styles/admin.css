@@ -267,3 +267,28 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-shell *, .admin-login * { transition: none !important; scroll-behavior: auto; }
 }
+
+/* Organizer account forms and the independent organizer shell reuse admin tokens. */
+.organizer-form { padding: 23px; }
+.organizer-form > p, .organizer-form fieldset > p { color: #5f6f87; font-size: 12px; margin-bottom: 18px; }
+.organizer-form fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+.organizer-form label { display: block; max-width: 480px; font-size: 12px; font-weight: 700; margin-bottom: 18px; }
+.organizer-form input { display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #cfd9e8; border-radius: 5px; background: #fff; margin-top: 7px; color: #223557; font: inherit; }
+.organizer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.organizer-success { padding: 12px 16px; border-radius: 5px; background: #eaf6f1; color: #24785f; margin-bottom: 20px; }
+.organizer-form :disabled, .admin-shell .admin-button:disabled, .admin-login .admin-button:disabled { opacity: .6; cursor: wait; }
+.organizer-topbar { flex-wrap: wrap; }
+.organizer-brand { display: flex; align-items: center; gap: 12px; }
+.organizer-brand img { border-radius: 50%; }
+.organizer-brand strong, .organizer-brand small { display: block; }
+.organizer-brand small { color: #5f6f87; font-size: 9px; letter-spacing: 1px; }
+.organizer-topbar nav { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; font-size: 12px; }
+.organizer-shell .admin-details dd { overflow-wrap: anywhere; min-width: 0; }
+.organizer-shell .admin-page-heading p { overflow-wrap: anywhere; }
+.organizer-shell .admin-empty-state p { max-width: 380px; margin-inline: auto; }
+.organizer-session-error { max-width: 540px; padding: 24px; }
+.organizer-session-error .admin-button { margin: 5px; }
+@media (max-width: 679px) {
+  .organizer-form { padding: 17px; }
+  .organizer-topbar nav { gap: 12px; }
+}

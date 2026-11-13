@@ -12,6 +12,8 @@ import NotFound from "../pages/public/NotFound.jsx";
 import PublicLayout from "../layouts/PublicLayout.jsx";
 import { adminRouteInfo } from "../features/admin/navigation.js";
 import AdminRoutes from "./adminRoutes.jsx";
+import { organizerRouteInfo } from "../features/organizers/navigation.js";
+import OrganizerRoutes from "./organizerRoutes.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 
 function PublicRoute({ route }) {
@@ -46,6 +48,8 @@ function PublicRoute({ route }) {
 export default function Route({ route, mainRef }) {
   const admin = adminRouteInfo(route);
   if (admin) return <AdminRoutes info={admin} mainRef={mainRef} />;
+  const organizer = organizerRouteInfo(route);
+  if (organizer) return <OrganizerRoutes info={organizer} mainRef={mainRef} />;
   return (
     <PublicLayout route={route} mainRef={mainRef}>
       <ErrorBoundary key={route}>

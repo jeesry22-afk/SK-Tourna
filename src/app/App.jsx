@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DemoAuthProvider } from "../features/admin/DemoAuth.jsx";
 import { adminRouteInfo } from "../features/admin/navigation.js";
+import { organizerRouteInfo } from "../features/organizers/navigation.js";
 import Route from "./routes.jsx";
 
 export default function App() {
@@ -17,7 +18,8 @@ export default function App() {
   }, []);
   useEffect(() => {
     const admin = adminRouteInfo(route);
-    document.title = admin ? `${admin.label} | SK Manga Admin` : `${route.startsWith("/tournaments") ? "Tournaments" : route.startsWith("/news") ? "News" : "Home"} | SK Manga`;
+    const organizer = organizerRouteInfo(route);
+    document.title = admin ? `${admin.label} | SK Manga Admin` : organizer ? `${organizer.label} | SK Manga Organizer` : `${route.startsWith("/tournaments") ? "Tournaments" : route.startsWith("/news") ? "News" : "Home"} | SK Manga`;
     main.current?.focus({ preventScroll: true });
   }, [route]);
   return (

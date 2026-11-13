@@ -34,7 +34,7 @@ export default function AdminLayout({ route, title, mainRef, children }) {
       <div className="admin-workspace">
         <Topbar title={title} toggleRef={toggle} menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} />
         <main className="admin-main" id="admin-main" ref={mainRef} tabIndex={-1}>
-          <DemoNotice compact />
+          <DemoNotice compact>{route === "/admin/organizers" ? "Temporary browser-local organizer accounts. Changes persist here only; frontend access checks are not production security." : null}</DemoNotice>
           {children}
           <div className="admin-workspace-footer"><span>SK TOURNA <span aria-hidden="true">/</span> Organizer workspace</span><span>Barangay Manga, Matanao</span></div>
         </main>

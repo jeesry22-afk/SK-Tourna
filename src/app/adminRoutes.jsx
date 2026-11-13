@@ -11,6 +11,7 @@ import Teams from "../pages/admin/Teams.jsx";
 import Highlights from "../pages/admin/Highlights.jsx";
 import News from "../pages/admin/News.jsx";
 import Settings from "../pages/admin/Settings.jsx";
+import Organizers from "../pages/admin/Organizers.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 
 const pages = {
@@ -22,6 +23,7 @@ const pages = {
   "/admin/highlights": Highlights,
   "/admin/news": News,
   "/admin/settings": Settings,
+  "/admin/organizers": Organizers,
 };
 
 function Redirect({ to }) {
