@@ -13,6 +13,8 @@ import { useRegistrationData } from "../../features/registrations/useRegistratio
 import { registrations } from "../../app/registrationServices.js";
 import { tournamentGames } from "../../app/gameServices.js";
 import { managedTeams } from "../../app/teamServices.js";
+import PublicSchedule from "../../features/matches/PublicSchedule.jsx";
+import { matchScheduling } from "../../app/matchServices.js";
 
 export default function Season({ category, season }) {
   const [tab, setTab] = useState("Matches & results");
@@ -49,6 +51,7 @@ export default function Season({ category, season }) {
         season={season}
         demoGame={demoGame}
       />}
+      {open && <PublicSchedule service={matchScheduling} games={tournamentGames} teams={managedTeams} registrations={registrations} gameId={`${category.id}-${season.id}`} />}
       {!open && <>
       <div className="season-tabs" role="group" aria-label="Season view">
         {["Matches & results", second, "Lineups"].map((name) => (
@@ -63,7 +66,7 @@ export default function Season({ category, season }) {
         ))}
       </div>
       {tab === "Matches & results" ? (
-        <section aria-label="Match results">
+        <PublicSchedule service={matchScheduling} games={tournamentGames} teams={managedTeams} registrations={registrations} gameId={`${category.id}-${season.id}`} fallback={<section aria-label="Match results">
           <div className="section-title">
             <div>
               <h2>Matches & results</h2>
@@ -81,7 +84,7 @@ export default function Season({ category, season }) {
               text="Matches will appear here when scheduled."
             />
           )}
-        </section>
+        </section>} />
       ) : tab === "Lineups" ? (
         <PublicLineups
           service={managedTeams} games={tournamentGames} registrations={registrations} gameId={`${category.id}-${season.id}`}

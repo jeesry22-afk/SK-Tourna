@@ -8,6 +8,7 @@ import Tournaments from "../pages/admin/Tournaments.jsx";
 import Seasons from "../pages/admin/Seasons.jsx";
 import Registrations from "../pages/admin/Registrations.jsx";
 import Teams from "../pages/admin/Teams.jsx";
+import Matches from "../pages/admin/Matches.jsx";
 import Highlights from "../pages/admin/Highlights.jsx";
 import News from "../pages/admin/News.jsx";
 import Settings from "../pages/admin/Settings.jsx";
@@ -20,6 +21,7 @@ const pages = {
   "/admin/seasons": Seasons,
   "/admin/registrations": Registrations,
   "/admin/teams": Teams,
+  "/admin/matches": Matches,
   "/admin/highlights": Highlights,
   "/admin/news": News,
   "/admin/settings": Settings,

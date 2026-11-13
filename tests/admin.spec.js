@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const sessionKey = "sk-tourna:admin-demo-session";
-const routes = ["", "/tournaments", "/seasons", "/registrations", "/teams", "/highlights", "/news", "/settings"];
+const routes = ["", "/tournaments", "/seasons", "/registrations", "/teams", "/matches", "/highlights", "/news", "/settings"];
 const login = async page => {
   await page.goto("/#/admin-login");
   await page.getByLabel("Username", { exact: true }).fill("admin");

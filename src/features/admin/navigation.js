@@ -4,6 +4,7 @@ export const adminNavigation = [
   { path: "/admin/seasons", label: "Seasons", icon: "calendar", section: "Competition" },
   { path: "/admin/registrations", label: "Registrations", icon: "clipboard", section: "Competition" },
   { path: "/admin/teams", label: "Teams", icon: "teams", section: "Competition" },
+  { path: "/admin/matches", label: "Matches", icon: "calendar", section: "Competition" },
   { path: "/admin/highlights", label: "Highlights", icon: "play", section: "Content" },
   { path: "/admin/news", label: "News", icon: "news", section: "Content" },
   { path: "/admin/organizers", label: "Organizers", icon: "teams", section: "Workspace" },

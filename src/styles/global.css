@@ -2984,3 +2984,4 @@ main {
   }
 }
 .demo-registration-link{margin-top:24px;text-align:center}.demo-competition-list{display:grid;gap:20px;margin-top:24px}.demo-competition-list .registration-panel{overflow-wrap:anywhere}
+.demo-schedule{margin-top:28px}.demo-schedule-list{display:grid;gap:18px}.demo-schedule-card .match-meta{align-items:flex-start;gap:12px}.demo-schedule-card .match-meta>span:first-child{min-width:0;overflow-wrap:anywhere;white-space:normal}.demo-schedule-card .match-teams>strong{min-width:0;overflow-wrap:anywhere}.demo-match-venue{padding:0 20px 18px;color:var(--muted);overflow-wrap:anywhere}

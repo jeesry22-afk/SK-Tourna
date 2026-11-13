@@ -175,3 +175,5 @@ export function createTeams(store) {
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
   };
 }
+
+export { scope as teamScope, project as teamView };
