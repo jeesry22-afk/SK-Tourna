@@ -100,7 +100,8 @@ test("existing preview views, public fixture tables and navigation remain intact
   await page.goto("/#/admin/news");
   await expect(page.locator(".admin-table tbody tr")).toHaveCount(3);
   await page.goto("/#/admin/registrations");
-  await expect(page.getByRole("heading", { name: "No submission data connected" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Registration queue", exact: true }).locator("tbody tr")).toHaveCount(0);
+  await expect(page.getByText("No registrations match these filters.", { exact: true })).toBeVisible();
   await page.goto("/#/admin/tournaments/extra");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expect(page.locator(".admin-table")).toHaveCount(0);

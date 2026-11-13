@@ -12,6 +12,7 @@ export default function Tournaments() {
           <CategoryCard key={c.id} category={c} />
         ))}
       </div>
+      <p className="demo-registration-link"><a className="button outline" href="#/registrations">Demo registrations</a></p>
     </div>
   );
 }

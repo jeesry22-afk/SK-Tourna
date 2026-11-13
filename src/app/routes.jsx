@@ -6,6 +6,7 @@ import Tournaments from "../pages/public/Tournaments.jsx";
 import Seasons from "../pages/public/Seasons.jsx";
 import Season from "../pages/public/Season.jsx";
 import RegistrationPage from "../pages/public/Registration.jsx";
+import DemoRegistrations from "../pages/public/DemoRegistrations.jsx";
 import News from "../pages/public/News.jsx";
 import Article from "../pages/public/Article.jsx";
 import NotFound from "../pages/public/NotFound.jsx";
@@ -19,6 +20,11 @@ import ErrorBoundary from "./ErrorBoundary.jsx";
 function PublicRoute({ route }) {
   const segments = route.split("/").filter(Boolean);
   if (!segments.length) return <Home />;
+  if (segments[0] === "registrations" && segments.length <= 2) {
+    let gameId;
+    try { gameId = segments[1] ? decodeURIComponent(segments[1]) : undefined; } catch { return <NotFound />; }
+    return <DemoRegistrations key={gameId || "catalog"} gameId={gameId} />;
+  }
   if (segments[0] === "tournaments") {
     if (segments.length === 1) return <Tournaments />;
     const category = categories.find((c) => c.id === segments[1]);

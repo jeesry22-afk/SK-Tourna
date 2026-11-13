@@ -9,7 +9,7 @@ const emptyPlayer = () => ({
   jersey: "",
 });
 
-function TeamForm({ category, season, settings }) {
+function TeamForm({ category, season, settings, onSubmit, onReset }) {
   const [players, setPlayers] = useState(() =>
     Array.from({ length: settings.minPlayers }, emptyPlayer),
   );
@@ -19,6 +19,7 @@ function TeamForm({ category, season, settings }) {
   const [preview, setPreview] = useState("");
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [busy, setBusy] = useState(false);
   const outcome = useRef(null);
   useEffect(() => {
     if (!logo) {
@@ -61,13 +62,10 @@ function TeamForm({ category, season, settings }) {
       >
         <h3>Pending Organizer Review</h3>
         <p>
-          <strong>Preview only.</strong> No registration was sent and no slot
-          was reserved.
+          {onSubmit ? <><strong>Saved in this browser only.</strong> Your demo registration is pending organizer review and holds one local slot. No server submission or email was sent.</> : <><strong>Preview only.</strong> No registration was sent and no slot was reserved.</>}
         </p>
         <p>
-          In the live system, the organizer will review complete submissions in
-          order of receipt. Only approved teams will receive a qualification
-          email at the Gmail address provided.
+          {onSubmit ? "The assigned demo organizer or Admin can review this record in this same browser. No team or public lineup is created by submission or approval." : "In the live system, the organizer will review complete submissions in order of receipt. Only approved teams will receive a qualification email at the Gmail address provided."}
         </p>
         <p>
           For status inquiries, lineup corrections or withdrawal requests,
@@ -83,17 +81,19 @@ function TeamForm({ category, season, settings }) {
             setEmail("");
             setTeamName("");
             setLogo(null);
+            onReset?.();
           }}
         >
-          Start another preview
+          {onSubmit ? "Register another demo team" : "Start another preview"}
         </button>
       </div>
     );
   return (
     <form
       className="registration-form"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
+        if (busy) return;
         const issue = validateRegistration({
           email,
           teamName,
@@ -105,13 +105,16 @@ function TeamForm({ category, season, settings }) {
           setError(issue || "Choose a team logo before continuing.");
           return;
         }
-        setError("");
-        setSubmitted(true);
+        setError(""); setBusy(true);
+        try {
+          if (onSubmit) await onSubmit({ email, teamName, players, logo: { name: logo.name, type: logo.type, size: logo.size } });
+          setSubmitted(true);
+        } catch (error) { setError(error.message); }
+        finally { setBusy(false); }
       }}
     >
       <p className="registration-preview">
-        UI preview. Nothing is uploaded, saved or
-        emailed.
+        {onSubmit ? "Temporary demo: invented data only. Saved in this browser, never submitted to a server or emailed. Frontend restrictions are not production security." : "UI preview. Nothing is uploaded, saved or emailed."}
       </p>
       {error && (
         <p
@@ -123,7 +126,7 @@ function TeamForm({ category, season, settings }) {
           {error}
         </p>
       )}
-      <fieldset>
+      <fieldset disabled={busy}>
         <legend>Team information</legend>
         <div className="registration-fields">
           <label>
@@ -151,8 +154,7 @@ function TeamForm({ category, season, settings }) {
           </label>
         </div>
         <p className="registration-help" id="gmail-note">
-          Qualification notices are sent only to approved teams. Please ensure
-          this address is correct.
+          {onSubmit ? "Use an invented Gmail address for demo testing. No qualification email will be sent." : "Qualification notices are sent only to approved teams. Please ensure this address is correct."}
         </p>
         <label className="logo-field">
           Team logo
@@ -165,7 +167,7 @@ function TeamForm({ category, season, settings }) {
           />
         </label>
         <p className="registration-help" id="logo-note">
-          PNG, JPG or WebP, up to 2 MB. Preview stays on this page.
+          PNG, JPG or WebP, up to 2 MB. Preview stays on this page.{onSubmit && " Only file name, type and size are saved; the image is not stored."}
         </p>
         {preview && (
           <img
@@ -175,12 +177,12 @@ function TeamForm({ category, season, settings }) {
           />
         )}
       </fieldset>
-      <fieldset>
+      <fieldset disabled={busy}>
         <legend>Team lineup</legend>
         <p className="registration-help">
           {settings.minPlayers}–{settings.maxPlayers} players including
           substitutes. A player may join only one pending or confirmed team in
-          this season.
+          {onSubmit ? "this competition." : "this season."}
         </p>
         {players.map((player, i) => (
           <fieldset className="player-entry" key={i}>
@@ -296,8 +298,8 @@ function TeamForm({ category, season, settings }) {
           must be directed to the organizers.
         </span>
       </label>
-      <button className="button primary" type="submit">
-        Preview submission
+      <button className="button primary" type="submit" disabled={busy}>
+        {busy ? "Saving demo registration…" : onSubmit ? "Submit demo registration" : "Preview submission"}
       </button>
     </form>
   );
@@ -362,16 +364,18 @@ function PaidInstructions({ season }) {
   );
 }
 
-export default function Registration({ category, season, formPage = false }) {
-  const settings = registrationFor(season);
+export default function Registration({ category, season, formPage = false, demoGame, onSubmit, returnUrl }) {
+  const [receipt, setReceipt] = useState(false);
+  const settings = demoGame?.settings || registrationFor(season);
   const full = settings.state === "full";
   const closed = settings.state === "closed";
-  const seasonUrl = `#/tournaments/${category.id}/${season.id}`;
-  if (closed || (formPage && (settings.mode !== "free" || full)))
+  const seasonUrl = returnUrl || `#/tournaments/${category.id}/${season.id}`;
+  if (!receipt && (closed || (formPage && (settings.mode !== "free" || full))))
     return formPage ? (
       <div className="container page">
         <h1>Online registration unavailable</h1>
         <p>This competition is not accepting online registrations.</p>
+        {full && <p>All available team slots are held or approved. A rejected registration releases its local slot.</p>}
         <a className="button outline" href={seasonUrl}>Back to competition</a>
       </div>
     ) : null;
@@ -379,12 +383,14 @@ export default function Registration({ category, season, formPage = false }) {
     <div className="container page">
       <a className="button outline" href={seasonUrl}>Back to competition rules</a>
       <div className="section-title"><h1>Register your team</h1></div>
-      <p>{season.name}</p>
-      <TeamForm key={`${category.id}-${season.id}`} category={category} season={season} settings={settings} />
+      <p>{demoGame?.name || season.name}</p>
+      {demoGame && <p>{settings.remaining} demo slots available</p>}
+      <TeamForm key={`${category.id}-${season.id}`} category={category} season={season} settings={settings} onSubmit={onSubmit ? async input => { await onSubmit(input); setReceipt(true); } : undefined} onReset={() => setReceipt(false)} />
     </div>
   );
   return (
     <section className="registration-section" aria-label="Competition rules and registration">
+      {demoGame && <p className="registration-preview">Temporary browser-local demo. Slots reflect local pending and approved submissions only. Use invented details; no email or server submission occurs.</p>}
       <div className="registration-panel">
         <div className="section-title"><h2>Rules</h2></div>
         <div className="registration-rules competition-rules">
@@ -437,7 +443,7 @@ export default function Registration({ category, season, formPage = false }) {
                   slot.
                 </p>
                 <p>
-                  Only approved teams receive a qualification email. For status
+                  {demoGame ? "No qualification email is sent in this demo. For status" : "Only approved teams receive a qualification email. For status"}
                   inquiries, corrections or withdrawals, please contact the
                   organizers. Official contact and registration deadline: to be
                   announced.

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Empty from "../../components/Empty.jsx";
 import { teams } from "../../features/teams/data.js";
 import { matchesFor } from "../../features/season/data.js";
@@ -9,16 +9,23 @@ import Standings from "../../features/season/Standings.jsx";
 import Lineups from "../../features/lineups/Lineups.jsx";
 import Registration from "../../features/registrations/Registration.jsx";
 import { registrationFor } from "../../features/registrations/registration.js";
+import { useRegistrationData } from "../../features/registrations/useRegistrationData.js";
+import { registrations } from "../../app/registrationServices.js";
+import { tournamentGames } from "../../app/gameServices.js";
 
 export default function Season({ category, season }) {
   const [tab, setTab] = useState("Matches & results");
-  const registration = registrationFor(season);
+  const load = useCallback(() => registrations.publicGame(`${category.id}-${season.id}`), [category.id, season.id]);
+  const { loading, data: demoGame, error, refresh } = useRegistrationData(registrations, tournamentGames, load);
+  const displaySeason = demoGame ? { ...season, name: demoGame.name, status: demoGame.status } : season;
+  const registration = demoGame?.settings || registrationFor(season);
+  const open = displaySeason.status === "Registration open";
   const matches = matchesFor(season),
     second = season.format === "Round robin" ? "Standings" : "Bracket";
   return (
     <div className="container page">
-      <div className={`season-hero art-${category.color} ${season.status === "Registration open" ? "has-slots" : ""}`}>
-        {season.status === "Registration open" && (
+      <div className={`season-hero art-${category.color} ${open ? "has-slots" : ""}`}>
+        {open && !error && (
           <div className="slots-badge" aria-label={`${registration.remaining} slots available`}>
             <strong>{registration.remaining}</strong>
             <span>slots available</span>
@@ -26,21 +33,22 @@ export default function Season({ category, season }) {
         )}
         <div>
           <div className="season-eyebrow">
-            <SeasonRibbon status={season.status} />
+            <SeasonRibbon status={displaySeason.status} />
           </div>
-          <h1>{season.name}</h1>
+          <h1>{displaySeason.name}</h1>
           <p>{season.date}</p>
         </div>
         <span className="season-hero-year" aria-hidden="true">
           {season.year.slice(2)}
         </span>
       </div>
-      <Registration
+      {loading ? <p role="status">Checking demo registration availability…</p> : error ? <p className="registration-error" role="alert">{error} <button className="button outline" onClick={refresh}>Retry registrations</button></p> : <Registration
         key={`${category.id}-${season.id}`}
         category={category}
         season={season}
-      />
-      {season.status !== "Registration open" && <>
+        demoGame={demoGame}
+      />}
+      {!open && <>
       <div className="season-tabs" role="group" aria-label="Season view">
         {["Matches & results", second, "Lineups"].map((name) => (
           <button

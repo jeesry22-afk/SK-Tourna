@@ -1,5 +1,7 @@
 import { AdminPageHeading, AdminPanel } from "../../features/admin/ManagementUI.jsx";
 import { useAssignedGames } from "../../features/organizers/useAssignedGames.js";
+import RegistrationManagement from "../../features/registrations/RegistrationManagement.jsx";
+import { registrations } from "../../app/registrationServices.js";
 
 export default function GameDetails({ user, games, gameId }) {
   const { loading, data: game, error } = useAssignedGames(games, user.id, gameId);
@@ -8,9 +10,10 @@ export default function GameDetails({ user, games, gameId }) {
   return (
     <>
       <AdminPageHeading eyebrow="ASSIGNED COMPETITION" title={game.name} description={`${game.seasonName} · ${game.gameTypeName}`} />
-      <AdminPanel title="Game details" description="Read-only competition details; registrations and match operations are not part of this step.">
+      <AdminPanel title="Game details" description="Competition details and assigned registration review. Team and match operations remain outside this demo step.">
         <dl className="admin-details"><div><dt>Season</dt><dd>{game.seasonName}</dd></div><div><dt>Game type</dt><dd>{game.gameTypeName}</dd></div><div><dt>Competition status</dt><dd>{game.status}</dd></div><div><dt>Visibility</dt><dd>{game.visibility === "published" ? "Published" : "Draft"}</dd></div><div><dt>Format</dt><dd>{game.format}</dd></div><div><dt>Dates</dt><dd>{game.date || "Not scheduled"}</dd></div><div><dt>Venue</dt><dd>{game.venue || "Not specified"}</dd></div><div><dt>Primary organizer</dt><dd>{game.organizerName}</dd></div></dl>
       </AdminPanel>
+      <RegistrationManagement service={registrations} games={games} actor={{ role: "organizer", id: user.id }} gameId={gameId} />
       <a className="admin-button admin-button-secondary" href="#/organizer">Back to organizer dashboard</a>
     </>
   );

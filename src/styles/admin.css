@@ -293,3 +293,4 @@
   .organizer-form { padding: 17px; }
   .organizer-topbar nav { gap: 12px; }
 }
+.registration-totals{display:flex;flex-wrap:wrap;gap:12px}.registration-review-details{overflow-wrap:anywhere}.registration-review-roster{padding-left:22px}.organizer-form textarea{width:100%;min-height:90px;border:1px solid var(--admin-border,#dce3df);border-radius:8px;padding:10px;font:inherit}
