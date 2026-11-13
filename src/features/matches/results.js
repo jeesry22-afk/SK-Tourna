@@ -4,6 +4,7 @@ import { organizerRecords } from "../organizers/accounts.js";
 import { matchRecords, matchView } from "./scheduling.js";
 import { readResult, resultFormat, resultIdentity, scoreResult } from "./resultRules.js";
 import { deriveStandings } from "./standings.js";
+import { assertBracketMatch, publicBracketMatch, reviewBracketResult } from "../brackets/engine.js";
 
 const fail = (code, message) => { throw new DemoStorageError(code, message); };
 function project(data, row) {
@@ -29,12 +30,14 @@ export function createMatchResults(store, { now = () => new Date().toISOString()
       const row = matchRecords(data).find(row => row.id === id);
       if (!row) fail("ACCESS_DENIED", "Only an existing managed match can receive results.");
       teamScope(data, caller, row.tournamentGameId);
+      assertBracketMatch(data,row);
       const current = project(data, row);
       if (!approval.expected || approval.expected.revision !== current.revision) fail("RESULT_CHANGED", "The match or result changed since opening. Reload the saved result before editing.");
       if (row.scheduleStatus !== "Scheduled") fail("INVALID_TRANSITION", "Cancelled matches retain their history and cannot receive result changes.");
       if (!current.participantsEligible) fail("INVALID_PARTICIPANTS", "Both original match teams must have eligible confirmed lineups. The schedule still needs review.");
       snapshot = data;
       const result = operation(current, data.collections.tournamentGames.find(game => game.id === row.tournamentGameId), caller, approval);
+      if(result.history.length>current.result.history.length)reviewBracketResult(data,row,result,approval.reviewedBracketConflicts);
       readResult({ ...row, result }, data.collections.tournamentGames.find(game => game.id === row.tournamentGameId));
       return { result };
     });
@@ -75,7 +78,7 @@ export function createMatchResults(store, { now = () => new Date().toISOString()
       if (!game || game.visibility !== "published" || !organizerRecords(data.collections.users).some(row => row.id === game.primaryOrganizerId && row.active)) return { game: null, hasDemoSchedule: false, matches: [], standings: null };
       const all = matchRecords(data).filter(row => row.tournamentGameId === gameId).map(row => project(data, row));
       return { game: { id: game.id, name: game.name, format: game.format }, hasDemoSchedule: all.length > 0, standings: standings(data, game, all),
-        matches: all.filter(row => row.participantsEligible).sort((a,b) => a.startsAt.localeCompare(b.startsAt)).map(row => ({ id: row.id, homeName: row.homeName, awayName: row.awayName, startsAt: row.startsAt, endsAt: row.endsAt, venue: row.venue, series: row.series, scheduleStatus: row.scheduleStatus,
+        matches: all.filter(row => row.participantsEligible&&!row.archived&&!row.bracketBlocked&&publicBracketMatch(data,row)).sort((a,b) => a.startsAt.localeCompare(b.startsAt)).map(row => ({ id: row.id, homeName: row.homeName, awayName: row.awayName, startsAt: row.startsAt, endsAt: row.endsAt, venue: row.venue, series: row.series, scheduleStatus: row.scheduleStatus,
           result: row.scheduleStatus === "Scheduled" && row.finalResult ? { homeScore: row.finalResult.homeScore, awayScore: row.finalResult.awayScore, winner: row.finalResult.winnerTeamId === row.homeTeamId ? row.homeName : row.awayName, games: row.finalResult.games } : null })) };
     },
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },

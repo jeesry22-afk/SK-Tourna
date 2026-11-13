@@ -24,9 +24,9 @@ export default function ResultManagement({ service, schedules, games, teams, reg
         { key: "result", label: "Result", render: row => <span className="admin-record-title"><StatusBadge>{row.resultStatus}</StatusBadge><small>{row.finalResult ? `${row.finalResult.homeScore} : ${row.finalResult.awayScore} · Winner: ${row.finalResult.winnerTeamId === row.homeTeamId ? row.homeName : row.awayName}` : "No public final"}</small></span> },
         { key: "actions", label: "Actions", render: row => <button className="admin-button admin-button-secondary" onClick={() => { setEditing(row); setMessage(""); }}>Open results</button> },
       ]} />}
-      {editing && <ResultForm key={`${editing.id}:${editing.revision}`} match={editing} blocked={!current || current.scheduleStatus !== "Scheduled" || !current.participantsEligible}
+      {editing && <ResultForm key={`${editing.id}:${editing.revision}`} match={editing} blocked={!current || current.scheduleStatus !== "Scheduled" || !current.participantsEligible || current.archived || current.bracketBlocked}
         onSave={async input => { const row = await service.saveDraft(actor, editing.id, input, { expected: editing, confirmedCorrection: Boolean(editing.finalResult) }); setEditing(row); setMessage("Result draft saved in this browser."); }}
-        onFinalize={async () => { const row = await service.finalize(actor, editing.id, { expected: editing, confirmed: true }); setEditing(row); setMessage("Result finalized in this browser."); }}
+        onFinalize={async () => { const options={expected:editing,confirmed:true};let row;try{row=await service.finalize(actor,editing.id,options);}catch(error){if(error.code!=="BRACKET_CONFLICT_REVIEW_REQUIRED"||!window.confirm(`${error.message}\nConfirm this reviewed correction and preserve the affected records for explicit conflict resolution?`))throw error;row=await service.finalize(actor,editing.id,{...options,reviewedBracketConflicts:error.reviewToken});}setEditing(row);setMessage("Result finalized in this browser."); }}
         onReload={async () => { const latest = await service.list(actor, { gameId: editing.tournamentGameId }); setEditing(latest.matches.find(row => row.id === editing.id) || null); }} onClose={() => setEditing(null)} />}
       <StandingsTable data={data.standings} />
     </>}

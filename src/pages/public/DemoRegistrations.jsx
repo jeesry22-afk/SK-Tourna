@@ -23,6 +23,7 @@ export default function DemoRegistrations({ gameId }) {
       <p>{game.settings.remaining} of {game.settings.capacity} demo slots available</p>
       <p><a href={`#/lineups/${encodeURIComponent(game.id)}`}>Confirmed lineups for {game.name}</a></p>
       <p><a href={`#/schedule/${encodeURIComponent(game.id)}`}>Match schedule for {game.name}</a></p>
+      {game.format==="Single elimination"&&<p><a href={`#/bracket/${encodeURIComponent(game.id)}`}>Bracket for {game.name}</a></p>}
       {game.settings.state === "open" && game.settings.mode === "free" ? <a className="button primary" href={`#/registrations/${encodeURIComponent(game.id)}`}>Register for {game.name}</a> : <p>{game.settings.mode === "paid" ? "In-person registration only" : game.settings.state === "full" ? "Registration full" : "Registration closed"}</p>}
     </article>)}</div>
   </div>;

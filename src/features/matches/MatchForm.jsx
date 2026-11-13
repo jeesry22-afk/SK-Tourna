@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { scheduleInput, scheduleInstant, SCHEDULE_ZONE_LABEL } from "./time.js";
 
 const storedTime = (value, original) => original && value === scheduleInput(original) ? original : scheduleInstant(value);
-export default function MatchForm({ match, catalog, gameId, onSave, onCancel, onReload }) {
+export default function MatchForm({ match, catalog, gameId, onSave, onCancel, onReload, lockedPair = false }) {
   const initialGame = match.tournamentGameId || gameId || catalog.games.find(game => catalog.teams.filter(team => team.tournamentGameId === game.id).length >= 2)?.id || catalog.games[0]?.id || "";
   const [fields, setFields] = useState(() => ({ tournamentGameId: initialGame, homeTeamId: match.homeTeamId || "", awayTeamId: match.awayTeamId || "",
     startsAt: scheduleInput(match.startsAt), endsAt: scheduleInput(match.endsAt), venue: match.venue || "", series: match.series || catalog.games.find(game => game.id === initialGame)?.formats[0] || "" }));
@@ -25,7 +25,7 @@ export default function MatchForm({ match, catalog, gameId, onSave, onCancel, on
     {error && <p className="admin-form-error" ref={issue} tabIndex={-1} role="alert">{error}{match.id && <button type="button" className="admin-button admin-button-secondary" onClick={onReload}>Reload saved schedule</button>}</p>}
     <fieldset disabled={busy}>
       <label>Competition<select aria-label="Competition" name="tournamentGameId" value={fields.tournamentGameId} disabled={!!match.id || !!gameId} onChange={change}>{catalog.games.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
-      {[["homeTeamId", "Home team", match.homeName], ["awayTeamId", "Away team", match.awayName]].map(([field, label, savedName]) => <label key={field}>{label}<select aria-label={label} name={field} value={fields[field]} onChange={change} disabled={!!match.result} required><option value="">Choose a confirmed team</option>
+      {[["homeTeamId", "Home team", match.homeName], ["awayTeamId", "Away team", match.awayName]].map(([field, label, savedName]) => <label key={field}>{label}<select aria-label={label} name={field} value={fields[field]} onChange={change} disabled={!!match.result || !!match.bracketLink || lockedPair} required><option value="">Choose a confirmed team</option>
         {fields[field] && !teams.some(team => team.id === fields[field]) && <option value={fields[field]} disabled>{savedName || "Unavailable team"} (needs review)</option>}
         {teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
       </select></label>)}

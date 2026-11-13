@@ -9,7 +9,7 @@ export function deriveStandings(game, teams, matches) {
   if (!supported) return { supported: false, policy: "Derived standings are available for supported team Round robin competitions only. Elimination competitions retain their bracket format.", rows: [] };
   const rows = teams.map(({ id, name }) => ({ id, name, played: 0, wins: 0, losses: 0, points: 0, scoreFor: 0, scoreAgainst: 0 }));
   for (const match of matches) {
-    if (match.tournamentGameId !== game.id || match.scheduleStatus !== "Scheduled" || !match.participantsEligible) continue;
+    if (match.tournamentGameId !== game.id || match.scheduleStatus !== "Scheduled" || !match.participantsEligible || match.archived || match.bracketBlocked) continue;
     const result = readResult(match, game).history.at(-1);
     if (!result) continue;
     const home = rows.find(row => row.id === match.homeTeamId), away = rows.find(row => row.id === match.awayTeamId);

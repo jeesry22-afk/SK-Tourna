@@ -4,6 +4,7 @@ import { organizerRecords } from "../organizers/accounts.js";
 import { rosterRules } from "../lineups/roster.js";
 import { isScheduleDate, isScheduleInstant, scheduleDate, SCHEDULE_TIME_ZONE } from "./time.js";
 import { readResult } from "./resultRules.js";
+import { archivedBracketMatch, assertBracketMatch, projectBracket, publicBracketMatch, readBracketLink, sameBracketPair } from "../brackets/engine.js";
 
 const fail = (code, message) => { throw new DemoStorageError(code, message); };
 const editFields = ["homeTeamId", "awayTeamId", "startsAt", "endsAt", "venue", "series"];
@@ -21,6 +22,7 @@ function managed(data) {
         typeof row.venue !== "string" || !row.venue.trim() || row.venue.length > 160 || !["Single game", "Best of 1", "Best of 3", "Best of 5"].includes(row.series) ||
         (row.scheduleStatus === "Scheduled" ? row.cancelledAt !== null : !isScheduleInstant(row.cancelledAt))) fail("INVALID_MATCH", "Saved schedule data is invalid. No fixture or schedule was replaced.");
     if (Object.hasOwn(row, "result")) readResult(row, data.collections.tournamentGames.find(game => game.id === row.tournamentGameId));
+    readBracketLink(row);
   }
   return rows;
 }
@@ -30,11 +32,15 @@ function participants(data, gameId, homeId, awayId) {
 }
 function view(data, row) {
   const game = data.collections.tournamentGames.find(game => game.id === row.tournamentGameId), { rows, eligible } = participants(data, game.id, row.homeTeamId, row.awayTeamId);
+  const link = readBracketLink(row), archived = archivedBracketMatch(row);
+  const node = link && !archived ? projectBracket(data,game)?.rounds.flatMap(round=>round.nodes).find(node=>node.id===link.nodeId) : null;
+  const bracketBlocked = Boolean(link && !archived && (game.bracket?.id!==link.bracketId || !node || ["Conflict","Needs review"].includes(node.state)));
   return { ...row, revision: JSON.stringify(row), gameName: game.name,
     seasonName: data.collections.seasons.find(season => season.id === game.seasonId)?.name || "Unknown season",
     homeName: rows[0]?.name || "Unavailable team", awayName: rows[1]?.name || "Unavailable team", participantsEligible: eligible,
-    eligibilityIssue: eligible ? "" : "Both participants must still have valid confirmed lineups in this competition. Correct the participants or cancel this schedule.",
-    effectiveStatus: row.scheduleStatus === "Scheduled" && !eligible ? "Needs review" : row.scheduleStatus };
+    bracketBlocked, archived,
+    eligibilityIssue: bracketBlocked ? node?.issue || "Bracket linkage needs review." : eligible ? "" : "Both participants must still have valid confirmed lineups in this competition. Correct the participants or cancel this schedule.",
+    effectiveStatus: archived ? "Archived bracket match" : row.scheduleStatus === "Scheduled" && (!eligible || bracketBlocked) ? "Needs review" : row.scheduleStatus };
 }
 function expected(row, options) {
   if (!options?.expected || options.expected.revision !== JSON.stringify(row)) fail("MATCH_CHANGED", "This schedule changed since it was opened. Reload it before saving.");
@@ -48,16 +54,18 @@ function checked(data, input, current, timestamp) {
   const value = { ...current, ...input }, game = data.collections.tournamentGames.find(game => game.id === value.tournamentGameId);
   if (!game) fail("INVALID_MATCH", "Choose an existing competition.");
   const supported = formats(game);
+  if(current?.bracketLink)assertBracketMatch(data,current);
   if (current && Object.hasOwn(current, "result")) {
     readResult(current, game);
     if (["homeTeamId", "awayTeamId", "series"].some(key => value[key] !== current[key])) fail("RESULT_IDENTITY_LOCKED", "Result work exists. Preserve the original participants and format; create another match for a different pairing.");
   }
   if (typeof value.homeTeamId !== "string" || typeof value.awayTeamId !== "string" || value.homeTeamId === value.awayTeamId ||
       !participants(data, game.id, value.homeTeamId, value.awayTeamId).eligible) fail("INVALID_PARTICIPANTS", "Choose two distinct eligible confirmed teams from this competition.");
+  if(current?.bracketLink)assertBracketMatch(data,value);
   const changesParticipantsOrTime = !current || ["homeTeamId", "awayTeamId", "startsAt", "endsAt"].some(key => current[key] !== value[key]);
   if (!isScheduleInstant(value.startsAt) || !isScheduleInstant(value.endsAt) || value.endsAt <= value.startsAt || changesParticipantsOrTime && value.startsAt <= timestamp ||
       typeof value.venue !== "string" || !value.venue.trim() || value.venue.length > 160 || !supported.includes(value.series)) fail("INVALID_MATCH", "Enter a future start, an end after start, a venue/lobby up to 160 characters and a supported match format.");
-  if (managed(data).some(row => row.id !== current?.id && row.scheduleStatus === "Scheduled" &&
+  if (managed(data).some(row => row.id !== current?.id && row.scheduleStatus === "Scheduled" && !archivedBracketMatch(row) &&
       [row.homeTeamId, row.awayTeamId].some(id => id === value.homeTeamId || id === value.awayTeamId) && value.startsAt < row.endsAt && value.endsAt > row.startsAt)) fail("SCHEDULE_CONFLICT", "A selected team already has an overlapping schedule. Adjacent intervals are allowed; cancelled matches do not reserve time.");
   return { tournamentGameId: game.id, homeTeamId: value.homeTeamId, awayTeamId: value.awayTeamId, startsAt: value.startsAt, endsAt: value.endsAt, venue: value.venue.trim(), series: value.series };
 }
@@ -76,11 +84,15 @@ export function createMatchScheduling(store, { now = () => new Date().toISOStrin
       return { games, teams, matches: rows.filter(row => (!date || scheduleDate(row.startsAt) === date) && (!status || row.effectiveStatus === status) &&
         (!upcoming || row.scheduleStatus === "Scheduled" && row.startsAt >= now())).sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id)) };
     },
-    async create(actor, input) {
-      const caller = structuredClone(actor), captured = fields(input, true); let snapshot;
+    async create(actor, input, options = {}) {
+      const caller = structuredClone(actor), captured = fields(input, true), approval = structuredClone(options); let snapshot;
       const row = await store.create("matches", data => {
         teamScope(data, caller, captured.tournamentGameId); snapshot = data;
-        return { ...checked(data, captured, null, now()), timeZone: SCHEDULE_TIME_ZONE, scheduleStatus: "Scheduled", cancelledAt: null };
+        if(approval.bracketLink){
+          assertBracketMatch(data,{...captured,bracketLink:approval.bracketLink},{creating:true,expectedRevision:approval.expectedBracketRevision});
+          if(data.collections.matches.some(row=>row.tournamentGameId===captured.tournamentGameId&&row.scheduleStatus==="Scheduled"&&!readBracketLink(row)&&sameBracketPair(row,captured.homeTeamId,captured.awayTeamId)))fail("EXISTING_MATCH","An existing unlinked schedule already has this pairing. Review and link it instead of creating a duplicate.");
+        }
+        return { ...checked(data, captured, null, now()), timeZone: SCHEDULE_TIME_ZONE, scheduleStatus: "Scheduled", cancelledAt: null, ...(approval.bracketLink?{bracketLink:approval.bracketLink}:{}) };
       });
       notify(); return view(snapshot, row);
     },
@@ -99,6 +111,7 @@ export function createMatchScheduling(store, { now = () => new Date().toISOStrin
       const row = await store.update("matches", id, data => {
         const current = find(data, caller, id); expected(current, approval);
         if (current.scheduleStatus !== "Scheduled") fail("INVALID_TRANSITION", "This schedule has already been cancelled.");
+        if(archivedBracketMatch(current))fail("BRACKET_ARCHIVED","Detached bracket matches are archived and remain read-only.");
         if (readResult(current, data.collections.tournamentGames.find(game => game.id === current.tournamentGameId)).history.length) fail("RESULT_FINALIZED", "A finalized result exists. Review results separately; this match cannot be cancelled through schedule editing.");
         view(data, current); snapshot = data; return { scheduleStatus: "Cancelled", cancelledAt: now() };
       });
@@ -110,10 +123,11 @@ export function createMatchScheduling(store, { now = () => new Date().toISOStrin
       formats(game);
       const rows = managed(data).filter(row => row.tournamentGameId === gameId);
       return { game: { id: game.id, name: game.name }, hasDemoSchedule: rows.length > 0,
-        matches: rows.map(row => view(data, row)).filter(row => row.participantsEligible).sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+        matches: rows.map(row => view(data, row)).filter(row => row.participantsEligible&&!row.archived&&!row.bracketBlocked&&publicBracketMatch(data,row)).sort((a, b) => a.startsAt.localeCompare(b.startsAt))
           .map(({ id, homeName, awayName, startsAt, endsAt, timeZone, venue, series, scheduleStatus }) => ({ id, homeName, awayName, startsAt, endsAt, timeZone, venue, series, scheduleStatus })) };
     },
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+    invalidate() { notify(); },
   };
 }
 

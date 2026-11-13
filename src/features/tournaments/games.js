@@ -24,6 +24,7 @@ function checkedFields(data, input, current = null, options = {}) {
     fail("INVALID_GAME", "Enter a game title, an existing season/game type, a supported status/format and one organizer or Unassigned. Check dates and venue lengths.");
   }
   if (current && (current.seasonId !== value.seasonId || current.gameTypeId !== value.gameTypeId)) fail("INVALID_GAME", "A saved game's season and game type stay fixed. Create a new competition to use a different association.");
+  if(current?.bracket&&value.format!=="Single elimination")fail("BRACKET_FORMAT_LOCKED","A generated Single Elimination bracket fixes this competition's format. Existing bracket/match relationships were preserved.");
   const organizers = organizerRecords(data.collections.users);
   if (value.visibility === "published" && value.primaryOrganizerId === null) fail("ORGANIZER_REQUIRED", "Assign one active primary organizer before publishing this competition.");
   if (value.primaryOrganizerId !== null) {

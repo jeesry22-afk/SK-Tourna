@@ -7,6 +7,8 @@ import { managedTeams } from "../../app/teamServices.js";
 import MatchManagement from "../../features/matches/MatchManagement.jsx";
 import { matchScheduling, matchResults } from "../../app/matchServices.js";
 import ResultManagement from "../../features/matches/ResultManagement.jsx";
+import BracketManagement from "../../features/brackets/BracketManagement.jsx";
+import {tournamentBrackets} from "../../app/bracketServices.js";
 
 export default function GameDetails({ user, games, gameId }) {
   const { loading, data: game, error } = useAssignedGames(games, user.id, gameId);
@@ -22,6 +24,7 @@ export default function GameDetails({ user, games, gameId }) {
       <TeamManagement service={managedTeams} games={games} registrations={registrations} actor={{ role: "organizer", id: user.id }} gameId={gameId} />
       <MatchManagement service={matchScheduling} results={matchResults} games={games} teams={managedTeams} registrations={registrations} actor={{ role: "organizer", id: user.id }} gameId={gameId} />
       <ResultManagement service={matchResults} schedules={matchScheduling} games={games} teams={managedTeams} registrations={registrations} actor={{ role: "organizer", id: user.id }} gameId={gameId} />
+      <BracketManagement service={tournamentBrackets} schedules={matchScheduling} results={matchResults} games={games} teams={managedTeams} registrations={registrations} actor={{role:"organizer",id:user.id}} gameId={gameId}/>
       <a className="admin-button admin-button-secondary" href="#/organizer">Back to organizer dashboard</a>
     </>
   );

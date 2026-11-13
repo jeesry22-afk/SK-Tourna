@@ -42,7 +42,7 @@ export default function MatchManagement({ service, results, games, teams, regist
           { key: "time", label: "Schedule", render: row => <span className="admin-record-title">{scheduleTime(row.startsAt)}<small>Until {scheduleTime(row.endsAt)}</small></span> },
           { key: "venue", label: "Venue / lobby" }, { key: "series", label: "Format" },
           { key: "status", label: "Status", render: row => <span className="admin-record-title"><StatusBadge>{row.effectiveStatus}</StatusBadge>{row.eligibilityIssue && <small>{row.eligibilityIssue}</small>}</span> },
-          { key: "actions", label: "Actions", render: row => row.scheduleStatus === "Scheduled" ? <div className="team-actions"><button className="admin-button admin-button-secondary" disabled={busy || !!editing} onClick={() => { setEditing(row); setMessage(""); setError(""); }}>Edit schedule</button><button className="admin-button admin-button-secondary" disabled={busy || !!editing || !!row.result?.history.length} onClick={() => cancel(row)}>Cancel match</button></div> : "Cancelled (terminal)" },
+          { key: "actions", label: "Actions", render: row => row.archived ? "Archived bracket match" : row.scheduleStatus === "Scheduled" ? <div className="team-actions"><button className="admin-button admin-button-secondary" disabled={busy || !!editing || row.bracketBlocked} onClick={() => { setEditing(row); setMessage(""); setError(""); }}>Edit schedule</button><button className="admin-button admin-button-secondary" disabled={busy || !!editing || !!row.result?.history.length} onClick={() => cancel(row)}>Cancel match</button></div> : "Cancelled (terminal)" },
         ]} />}
       </>}
     </AdminPanel>

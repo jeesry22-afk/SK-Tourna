@@ -16,6 +16,8 @@ import { managedTeams } from "../../app/teamServices.js";
 import PublicSchedule from "../../features/matches/PublicSchedule.jsx";
 import { matchScheduling, matchResults } from "../../app/matchServices.js";
 import PublicStandings from "../../features/matches/PublicStandings.jsx";
+import PublicBracket from "../../features/brackets/PublicBracket.jsx";
+import {tournamentBrackets} from "../../app/bracketServices.js";
 
 export default function Season({ category, season }) {
   const [tab, setTab] = useState("Matches & results");
@@ -100,7 +102,7 @@ export default function Season({ category, season }) {
       ) : second === "Standings" ? (
         <PublicStandings results={matchResults} schedules={matchScheduling} games={tournamentGames} teams={managedTeams} registrations={registrations} gameId={`${category.id}-${season.id}`} fallback={<Standings matches={matches} />} />
       ) : (
-        <Bracket season={season} matches={matches} />
+        <PublicBracket service={tournamentBrackets} games={tournamentGames} schedules={matchScheduling} results={matchResults} teams={managedTeams} registrations={registrations} gameId={`${category.id}-${season.id}`} fallback={<Bracket season={season} matches={matches}/>}/>
       )}
       </>}
     </div>

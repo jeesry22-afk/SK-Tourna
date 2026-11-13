@@ -9,6 +9,7 @@ import RegistrationPage from "../pages/public/Registration.jsx";
 import DemoRegistrations from "../pages/public/DemoRegistrations.jsx";
 import DemoLineups from "../pages/public/DemoLineups.jsx";
 import DemoSchedule from "../pages/public/DemoSchedule.jsx";
+import DemoBracket from "../pages/public/DemoBracket.jsx";
 import News from "../pages/public/News.jsx";
 import Article from "../pages/public/Article.jsx";
 import NotFound from "../pages/public/NotFound.jsx";
@@ -22,6 +23,7 @@ import ErrorBoundary from "./ErrorBoundary.jsx";
 function PublicRoute({ route }) {
   const segments = route.split("/").filter(Boolean);
   if (!segments.length) return <Home />;
+  if(segments[0]==="bracket"&&segments.length===2){try{return <DemoBracket key={segments[1]} gameId={decodeURIComponent(segments[1])}/>;}catch{return <NotFound/>;}}
   if (segments[0] === "schedule" && segments.length === 2) {
     try { return <DemoSchedule key={segments[1]} gameId={decodeURIComponent(segments[1])} />; } catch { return <NotFound />; }
   }
