@@ -32,7 +32,7 @@ test("home reveals cards on scroll and plays the supplied highlight between tour
 
 test("highlight arrows cycle clips, pause the old video and support keyboard activation", async ({ page }) => {
   const src = "/highlights/051735db-1b59-4006-8357-7132d1b00a58.mp4";
-  await page.route(/\/src\/highlights\.js(?:\?.*)?$/, route => route.fulfill({
+  await page.route(/\/src\/features\/highlights\/highlights\.js(?:\?.*)?$/, route => route.fulfill({
     contentType: "text/javascript",
     body: `export const highlights = ${JSON.stringify([{ id: "one", title: "First clip", src }, { id: "two", title: "Second clip", src }])};`,
   }));

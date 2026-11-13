@@ -2704,7 +2704,7 @@ tbody th {
 }
 main {
   background-color: #fcfdff;
-  background-image: url("./assets/tournament-pattern.svg");
+  background-image: url("../assets/tournament-pattern.svg");
   background-size: max(1000px, 100%) auto;
   background-position: center top;
   background-repeat: repeat-y;
@@ -2805,7 +2805,7 @@ main {
 }
 @media (max-width: 699px) {
   main {
-    background-image: url("./assets/tournament-pattern-mobile.svg");
+    background-image: url("../assets/tournament-pattern-mobile.svg");
     background-size: 100% auto;
   }
 }

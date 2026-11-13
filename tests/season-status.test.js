@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { seasonStatus } from "../src/season-status.js";
+import { seasonStatus } from "../src/features/season/season-status.js";
 
 test("season ribbons distinguish coming soon, starting and completed", () => {
   assert.deepEqual(seasonStatus("Coming soon"), {

@@ -1,0 +1,42 @@
+import { categories } from "../features/tournaments/data.js";
+import { seasonsFor } from "../features/season/data.js";
+import { news } from "../features/news/data.js";
+import Home from "../pages/public/Home.jsx";
+import Tournaments from "../pages/public/Tournaments.jsx";
+import Seasons from "../pages/public/Seasons.jsx";
+import Season from "../pages/public/Season.jsx";
+import RegistrationPage from "../pages/public/Registration.jsx";
+import News from "../pages/public/News.jsx";
+import Article from "../pages/public/Article.jsx";
+import NotFound from "../pages/public/NotFound.jsx";
+
+export default function Route({ route }) {
+  const segments = route.split("/").filter(Boolean);
+  // Reserved for future authenticated admin routes; see docs/ARCHITECTURE.md.
+  if (segments[0] === "admin") return <NotFound />;
+  if (!segments.length) return <Home />;
+  if (segments[0] === "tournaments") {
+    if (segments.length === 1) return <Tournaments />;
+    const category = categories.find((c) => c.id === segments[1]);
+    if (!category) return <NotFound />;
+    if (segments.length === 2) return <Seasons category={category} />;
+    const season = seasonsFor(category).find((s) => s.id === segments[2]);
+    if (season && segments.length === 4 && segments[3] === "register")
+      return <RegistrationPage key={`${category.id}-${season.id}`} category={category} season={season} />;
+    return season && segments.length === 3 ? (
+      <Season category={category} season={season} />
+    ) : (
+      <NotFound />
+    );
+  }
+  if (segments[0] === "news") {
+    if (segments.length === 1) return <News />;
+    const article = news.find((a) => a.id === segments[1]);
+    return article && segments.length === 2 ? (
+      <Article article={article} />
+    ) : (
+      <NotFound />
+    );
+  }
+  return <NotFound />;
+}
