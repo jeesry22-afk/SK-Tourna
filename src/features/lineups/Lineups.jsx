@@ -40,16 +40,16 @@ function Roster({ team, category, season, onClose }) {
         </button>
       </div>
       <p className="roster-notice">
-        Official players not yet announced.
+        {team.players ? "Confirmed demo lineup. Contact details and private player identities are not public." : "Official players not yet announced."}
       </p>
       <ol className="roster-list">
-        {roles[category.id].map((role, index) => (
+        {(team.players || roles[category.id].map((role, index) => ({ name: `Player ${String(index + 1).padStart(2, "0")}`, role }))).map((player, index) => (
           <li key={index}>
             <span className="roster-number" aria-hidden="true">
               {String(index + 1).padStart(2, "0")}
             </span>
-            <strong>Player {String(index + 1).padStart(2, "0")}</strong>
-            <span>{role}</span>
+            <strong>{player.name}</strong>
+            <span>{[player.captain ? "Captain" : "", player.jersey ? `Jersey ${player.jersey}` : "", player.role || ""].filter(Boolean).join(" · ")}</span>
           </li>
         ))}
       </ol>
@@ -59,6 +59,8 @@ function Roster({ team, category, season, onClose }) {
 
 export default function Lineups({ category, season, teams }) {
   const [selected, setSelected] = useState(null);
+  const current = selected && teams.find(team => team.id === selected.id);
+  useEffect(() => { if (selected && !current) setSelected(null); }, [selected, current]);
   const opener = useRef(null);
   return (
     <section className="lineups" aria-label="Team lineups">
@@ -85,14 +87,16 @@ export default function Lineups({ category, season, teams }) {
           </button>
         ))}
       </div>
-      {selected && (
+      {current && (
         <Roster
-          team={selected}
+          key={current.id}
+          team={current}
           category={category}
           season={season}
-          onClose={() => {
-            setSelected(null);
-            opener.current?.focus();
+          onClose={(event) => {
+            setSelected(team => team?.id === current.id ? null : team);
+            // Native close restores focus before this queued event; preserve newer focus.
+            if (document.activeElement === document.body || event.currentTarget.contains(document.activeElement)) opener.current?.focus();
           }}
         />
       )}

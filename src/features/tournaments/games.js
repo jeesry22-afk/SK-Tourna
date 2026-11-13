@@ -5,7 +5,7 @@ import { registrationConfiguration } from "../registrations/policy.js";
 export const GAME_STATUSES = Object.freeze(["Upcoming", "Registration open", "In progress", "Completed"]);
 export const GAME_FORMATS = Object.freeze(["Double elimination", "Single elimination", "Round robin"]);
 const fail = (code, message) => { throw new DemoStorageError(code, message); };
-const allowedFields = ["name", "seasonId", "gameTypeId", "status", "format", "date", "venue", "visibility", "primaryOrganizerId", "capacity", "registrationOpensAt", "registrationClosesAt"];
+const allowedFields = ["name", "seasonId", "gameTypeId", "status", "format", "date", "venue", "visibility", "primaryOrganizerId", "capacity", "registrationOpensAt", "registrationClosesAt", "minPlayers", "maxPlayers"];
 
 function inputFields(input) {
   if (!isPlainObject(input) || Object.keys(input).some(key => !allowedFields.includes(key))) fail("INVALID_GAME", "Provide supported competition fields; identity and metadata cannot be replaced.");

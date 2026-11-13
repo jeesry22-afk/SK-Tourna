@@ -2,6 +2,7 @@ import { DemoStorageError, isPlainObject, validateJson } from "../../services/de
 import { organizerRecords } from "../organizers/accounts.js";
 import { validateRegistration } from "./registration.js";
 import { holdsSlot, REGISTRATION_STATUSES, registrationConfiguration } from "./policy.js";
+import { activeRegistrationRosters, rosterRules } from "../lineups/roster.js";
 
 const fail = (code, message) => { throw new DemoStorageError(code, message); };
 const identity = value => value.trim().normalize("NFC").replace(/\s+/g, " ").toLowerCase();
@@ -10,25 +11,26 @@ const publicGame = (data, game) => ({ id: game.id, name: game.name, status: game
   seasonName: data.collections.seasons.find(row => row.id === game.seasonId)?.name || "Unknown season",
   gameTypeName: data.collections.gameTypes.find(row => row.id === game.gameTypeId)?.name || "Unknown game type" });
 
-function fields(input, category) {
+function fields(input, category, rules = { minPlayers: 5, maxPlayers: 6 }) {
+  if (!isPlainObject(rules) || !Number.isInteger(rules.minPlayers) || !Number.isInteger(rules.maxPlayers) || rules.minPlayers < 1 || rules.maxPlayers < rules.minPlayers || rules.maxPlayers > 30) fail("INVALID_REGISTRATION", "Saved registration roster bounds are invalid. No registration was replaced.");
   if (!isPlainObject(input) || Object.keys(input).some(key => !["teamName", "email", "logo", "players"].includes(key))) fail("INVALID_REGISTRATION", "Provide team, representative, logo and lineup details only.");
   validateJson(input);
   const text = (value, max) => typeof value === "string" && value.length <= max;
-  if (!text(input.teamName, 80) || !text(input.email, 254) || !Array.isArray(input.players) || input.players.length > 6 ||
+  if (!text(input.teamName, 80) || !text(input.email, 254) || !Array.isArray(input.players) || input.players.length > rules.maxPlayers ||
       input.players.some(player => !isPlainObject(player) || !text(player.name, 80) || !text(player.gameId, 80) || !text(player.zone, 20) ||
         !text(player.birthDate, 10) || !text(player.jersey, 3)) ||
       !isPlainObject(input.logo) || !text(input.logo.name, 255) || !input.logo.name.trim() || !["image/png", "image/jpeg", "image/webp"].includes(input.logo.type) ||
       !Number.isInteger(input.logo.size) || input.logo.size < 1 || input.logo.size > 2 * 1024 * 1024) {
     fail("INVALID_REGISTRATION", "Complete the team, Gmail, lineup and PNG, JPG or WebP logo details (up to 2 MB).");
   }
-  const issue = validateRegistration({ ...input, category, minPlayers: 5, maxPlayers: 6 });
+  const issue = validateRegistration({ ...input, category, ...rules });
   if (issue) fail("INVALID_REGISTRATION", issue);
   return { teamName: input.teamName.trim(), email: input.email.trim(),
     logo: { name: input.logo.name.trim(), type: input.logo.type, size: input.logo.size },
     players: input.players.map(({ name, gameId, zone, birthDate, jersey }) => ({ name: name.trim(), gameId: gameId.trim(), zone: zone.trim(), birthDate, jersey })) };
 }
 
-function records(data) {
+export function registrationRecords(data) {
   for (const row of data.collections.registrations) {
     const game = data.collections.tournamentGames.find(game => game.id === row.tournamentGameId);
     if (!game || !REGISTRATION_STATUSES.includes(row.status) || typeof row.submittedAt !== "string" || !Number.isFinite(Date.parse(row.submittedAt)) ||
@@ -38,7 +40,7 @@ function records(data) {
           !["admin", "organizer"].includes(row.reviewedBy.role) || row.reviewedBy.role === "organizer" && typeof row.reviewedBy.id !== "string")) {
       fail("INVALID_REGISTRATION", "Saved registration data is invalid. No submissions were replaced or reset.");
     }
-    fields({ teamName: row.teamName, email: row.email, logo: row.logo, players: row.players }, game.gameTypeId);
+    fields({ teamName: row.teamName, email: row.email, logo: row.logo, players: row.players }, game.gameTypeId, row.rosterRules || { minPlayers: 5, maxPlayers: 6 });
   }
   return data.collections.registrations;
 }
@@ -62,7 +64,7 @@ function settings(game, rows, timestamp) {
   const time = Date.parse(timestamp);
   const closed = game.status !== "Registration open" || config.registrationOpensAt && time < Date.parse(config.registrationOpensAt) ||
     config.registrationClosesAt && time >= Date.parse(config.registrationClosesAt);
-  return { ...config, remaining, mode: game.gameTypeId === "basketball" ? "paid" : "free", minPlayers: 5, maxPlayers: 6,
+  return { ...config, remaining, mode: game.gameTypeId === "basketball" ? "paid" : "free",
     state: closed ? "closed" : remaining === 0 ? "full" : "open" };
 }
 
@@ -72,11 +74,11 @@ export function createRegistrations(store, { now = () => new Date().toISOString(
   const projectPublic = (data, game, rows) => ({ ...publicGame(data, game), settings: settings(game, rows, now()) });
   return {
     async publicGames() {
-      const data = await store.initialize(), rows = records(data);
+      const data = await store.initialize(), rows = registrationRecords(data);
       return data.collections.tournamentGames.filter(game => published(data, game)).map(game => projectPublic(data, game, rows));
     },
     async publicGame(id) {
-      const data = await store.initialize(), game = data.collections.tournamentGames.find(game => game.id === id), rows = records(data);
+      const data = await store.initialize(), game = data.collections.tournamentGames.find(game => game.id === id), rows = registrationRecords(data);
       return published(data, game) ? projectPublic(data, game, rows) : null;
     },
     async submit(gameId, input) {
@@ -85,16 +87,16 @@ export function createRegistrations(store, { now = () => new Date().toISOString(
       const row = await store.create("registrations", data => {
         const game = data.collections.tournamentGames.find(game => game.id === gameId);
         if (!published(data, game)) fail("REGISTRATION_UNAVAILABLE", "Only published competitions with an active organizer accept demo registrations.");
-        const rows = records(data), timestamp = now(), availability = settings(game, rows, timestamp);
+        const rows = registrationRecords(data), timestamp = now(), availability = settings(game, rows, timestamp);
         if (availability.state === "closed" || availability.mode !== "free") fail("REGISTRATION_UNAVAILABLE", "This competition is not accepting online demo registrations now.");
-        const value = fields(captured, game.gameTypeId);
-        const active = rows.filter(row => row.tournamentGameId === gameId && holdsSlot(row));
+        const value = fields(captured, game.gameTypeId, rosterRules(game));
+        const active = activeRegistrationRosters(data, gameId);
         if (active.some(row => identity(row.teamName) === identity(value.teamName) || game.gameTypeId !== "basketball" &&
             row.players.some(player => value.players.some(other => playerKey(player, game.gameTypeId) === playerKey(other, game.gameTypeId))))) {
           fail("DUPLICATE_REGISTRATION", "This team or a player already has a pending or approved registration in this competition.");
         }
         if (availability.state === "full") fail("REGISTRATION_FULL", "All available team slots are held or approved. This demo submission was not saved.");
-        return { ...value, tournamentGameId: gameId, status: "Pending", submittedAt: timestamp, reviewedAt: null, reviewedBy: null, rejectionReason: "" };
+        return { ...value, rosterRules: rosterRules(game), tournamentGameId: gameId, status: "Pending", submittedAt: timestamp, reviewedAt: null, reviewedBy: null, rejectionReason: "" };
       });
       notify(); return row;
     },
@@ -103,7 +105,7 @@ export function createRegistrations(store, { now = () => new Date().toISOString(
       const available = scopedGames(data, actor, gameId);
       if (status && !REGISTRATION_STATUSES.includes(status)) fail("INVALID_REVIEW", "Choose a supported registration status.");
       const games = available.filter(game => (!gameId || game.id === gameId) && (!organizerId || game.primaryOrganizerId === organizerId));
-      const selected = records(data).filter(row => games.some(game => game.id === row.tournamentGameId));
+      const selected = registrationRecords(data).filter(row => games.some(game => game.id === row.tournamentGameId));
       const totals = Object.fromEntries(REGISTRATION_STATUSES.map(status => [status, selected.filter(row => row.status === status).length]));
       const organizers = organizerRecords(data.collections.users).filter(row => actor.role === "admin" || row.id === actor.id)
         .map(({ id, displayName }) => ({ id, displayName }));
@@ -116,7 +118,7 @@ export function createRegistrations(store, { now = () => new Date().toISOString(
       const caller = isPlainObject(actor) ? { ...actor } : actor;
       if (!["Approved", "Rejected"].includes(status) || typeof reason !== "string" || reason.length > 500) fail("INVALID_REVIEW", "Choose Approve or Reject and an optional reason up to 500 characters.");
       const row = await store.update("registrations", id, data => {
-        const current = records(data).find(row => row.id === id);
+        const current = registrationRecords(data).find(row => row.id === id);
         scopedGames(data, caller, current.tournamentGameId);
         if (current.status !== "Pending") fail("INVALID_TRANSITION", "Only pending registrations can be reviewed. Refresh to see the saved decision.");
         return { status, reviewedAt: now(), reviewedBy: caller.role === "admin" ? { role: "admin" } : { role: "organizer", id: caller.id },

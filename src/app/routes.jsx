@@ -7,6 +7,7 @@ import Seasons from "../pages/public/Seasons.jsx";
 import Season from "../pages/public/Season.jsx";
 import RegistrationPage from "../pages/public/Registration.jsx";
 import DemoRegistrations from "../pages/public/DemoRegistrations.jsx";
+import DemoLineups from "../pages/public/DemoLineups.jsx";
 import News from "../pages/public/News.jsx";
 import Article from "../pages/public/Article.jsx";
 import NotFound from "../pages/public/NotFound.jsx";
@@ -20,6 +21,9 @@ import ErrorBoundary from "./ErrorBoundary.jsx";
 function PublicRoute({ route }) {
   const segments = route.split("/").filter(Boolean);
   if (!segments.length) return <Home />;
+  if (segments[0] === "lineups" && segments.length === 2) {
+    try { return <DemoLineups key={segments[1]} gameId={decodeURIComponent(segments[1])} />; } catch { return <NotFound />; }
+  }
   if (segments[0] === "registrations" && segments.length <= 2) {
     let gameId;
     try { gameId = segments[1] ? decodeURIComponent(segments[1]) : undefined; } catch { return <NotFound />; }

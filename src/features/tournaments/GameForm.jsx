@@ -12,7 +12,7 @@ export default function GameForm({ game, catalog, onSave, onCancel }) {
   const [fields, setFields] = useState(() => ({ name: game.name || "", seasonId: game.seasonId || catalog.seasons[0]?.id || "",
     gameTypeId: game.gameTypeId || catalog.gameTypes[0]?.id || "", status: game.status || "Upcoming", format: game.format || "Double elimination",
     date: game.date || "", venue: game.venue || "", visibility: game.visibility || "draft", primaryOrganizerId: game.primaryOrganizerId || "",
-    capacity: game.capacity ?? 8, registrationOpensAt: localDate(game.registrationOpensAt), registrationClosesAt: localDate(game.registrationClosesAt) }));
+    capacity: game.capacity ?? 8, registrationOpensAt: localDate(game.registrationOpensAt), registrationClosesAt: localDate(game.registrationClosesAt), minPlayers: game.minPlayers ?? 5, maxPlayers: game.maxPlayers ?? 6 }));
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const titleRef = useRef(null), errorRef = useRef(null);
   useEffect(() => { titleRef.current?.focus(); }, []);
@@ -20,7 +20,7 @@ export default function GameForm({ game, catalog, onSave, onCancel }) {
   const change = event => { setFields(value => ({ ...value, [event.target.name]: event.target.value })); setError(""); };
   const submit = async event => {
     event.preventDefault(); setBusy(true); setError("");
-    try { await onSave({ ...fields, primaryOrganizerId: fields.primaryOrganizerId || null, capacity: Number(fields.capacity),
+    try { await onSave({ ...fields, primaryOrganizerId: fields.primaryOrganizerId || null, capacity: Number(fields.capacity), minPlayers: Number(fields.minPlayers), maxPlayers: Number(fields.maxPlayers),
       registrationOpensAt: storedDate(fields.registrationOpensAt, game.registrationOpensAt),
       registrationClosesAt: storedDate(fields.registrationClosesAt, game.registrationClosesAt) }); }
     catch (error) { setError(error.message); }
@@ -39,6 +39,8 @@ export default function GameForm({ game, catalog, onSave, onCancel }) {
         <label>Dates<input name="date" value={fields.date} onChange={change} maxLength={120} placeholder="Demo schedule or date range" /></label>
         <label>Venue<input name="venue" value={fields.venue} onChange={change} maxLength={160} /></label>
         <label>Team capacity<input type="number" min={1} max={1024} name="capacity" value={fields.capacity} onChange={change} required /></label>
+        <label>Minimum players<input type="number" min={1} max={30} name="minPlayers" value={fields.minPlayers} onChange={change} required /></label>
+        <label>Maximum players<input type="number" min={1} max={30} name="maxPlayers" value={fields.maxPlayers} onChange={change} required /></label>
         <label>Registration opens<input type="datetime-local" name="registrationOpensAt" value={fields.registrationOpensAt} onChange={change} /></label>
         <label>Registration closes<input type="datetime-local" name="registrationClosesAt" value={fields.registrationClosesAt} onChange={change} /></label>
         <p>Registration dates use this browser's local time; blank dates add no time limit. Pending and approved entries hold slots. Paid events remain in-person only.</p>

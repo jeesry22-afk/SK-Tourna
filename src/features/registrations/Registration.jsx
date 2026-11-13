@@ -395,7 +395,7 @@ export default function Registration({ category, season, formPage = false, demoG
         <div className="section-title"><h2>Rules</h2></div>
         <div className="registration-rules competition-rules">
           <ol>
-            <li>Each team must register five starting players and may include one substitute.</li>
+            <li>{demoGame ? `Each team must register ${settings.minPlayers}–${settings.maxPlayers} players including substitutes.` : "Each team must register five starting players and may include one substitute."}</li>
             <li>A player may represent only one team in this competition. All player details must be complete before submission.</li>
             <li>Teams must check in at least 30 minutes before their scheduled match. The team captain is responsible for communicating with the organizers.</li>
             <li>{category.id === "basketball" ? "Players must wear matching team jerseys and appropriate court shoes. Jewelry must be removed before entering the court." : "Players must use their registered game accounts and prepare their own devices, internet connection and required game updates."}</li>

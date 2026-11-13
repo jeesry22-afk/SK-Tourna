@@ -21,6 +21,7 @@ export default function DemoRegistrations({ gameId }) {
     <div className="demo-competition-list">{data.map(game => <article className="registration-panel" key={game.id}>
       <h2>{game.name}</h2><p>{game.seasonName} · {game.gameTypeName}</p>
       <p>{game.settings.remaining} of {game.settings.capacity} demo slots available</p>
+      <p><a href={`#/lineups/${encodeURIComponent(game.id)}`}>Confirmed lineups for {game.name}</a></p>
       {game.settings.state === "open" && game.settings.mode === "free" ? <a className="button primary" href={`#/registrations/${encodeURIComponent(game.id)}`}>Register for {game.name}</a> : <p>{game.settings.mode === "paid" ? "In-person registration only" : game.settings.state === "full" ? "Registration full" : "Registration closed"}</p>}
     </article>)}</div>
   </div>;

@@ -6,12 +6,13 @@ import SeasonRibbon from "../../features/season/SeasonRibbon.jsx";
 import MatchCard from "../../features/season/MatchCard.jsx";
 import Bracket from "../../features/season/Bracket.jsx";
 import Standings from "../../features/season/Standings.jsx";
-import Lineups from "../../features/lineups/Lineups.jsx";
+import PublicLineups from "../../features/lineups/PublicLineups.jsx";
 import Registration from "../../features/registrations/Registration.jsx";
 import { registrationFor } from "../../features/registrations/registration.js";
 import { useRegistrationData } from "../../features/registrations/useRegistrationData.js";
 import { registrations } from "../../app/registrationServices.js";
 import { tournamentGames } from "../../app/gameServices.js";
+import { managedTeams } from "../../app/teamServices.js";
 
 export default function Season({ category, season }) {
   const [tab, setTab] = useState("Matches & results");
@@ -82,10 +83,11 @@ export default function Season({ category, season }) {
           )}
         </section>
       ) : tab === "Lineups" ? (
-        <Lineups
+        <PublicLineups
+          service={managedTeams} games={tournamentGames} registrations={registrations} gameId={`${category.id}-${season.id}`}
           category={category}
           season={season}
-          teams={teams.filter((team) =>
+          fixtures={teams.filter((team) =>
             matches.some(
               (match) => match.home === team.id || match.away === team.id,
             ),

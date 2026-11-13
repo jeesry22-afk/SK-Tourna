@@ -1,4 +1,5 @@
 import { DemoStorageError } from "../../services/demoData.js";
+import { rosterRules } from "../lineups/roster.js";
 
 export const REGISTRATION_STATUSES = Object.freeze(["Pending", "Approved", "Rejected"]);
 export const holdsSlot = row => row.status === "Pending" || row.status === "Approved";
@@ -12,5 +13,5 @@ export function registrationConfiguration(game) {
       registrationOpensAt && registrationClosesAt && Date.parse(registrationOpensAt) >= Date.parse(registrationClosesAt)) {
     throw new DemoStorageError("INVALID_GAME", "Use a team capacity from 1 to 1024 and valid registration dates with closing after opening.");
   }
-  return { capacity, registrationOpensAt, registrationClosesAt };
+  return { capacity, registrationOpensAt, registrationClosesAt, ...rosterRules(game) };
 }
