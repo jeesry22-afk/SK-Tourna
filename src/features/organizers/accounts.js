@@ -27,6 +27,18 @@ function validateAccount(row) {
 const publicAccount = ({ id, displayName, username, role, active, createdAt, updatedAt }) =>
   ({ id, displayName, username, role, active, createdAt, updatedAt });
 
+export function organizerRecords(rows) {
+  const organizers = rows.filter(row => row.role === "organizer");
+  organizers.forEach(validateAccount);
+  const seen = new Set();
+  for (const row of rows) {
+    const key = usernameKey(row.username);
+    if (key && seen.has(key)) throw issue("INVALID_ACCOUNT", "Saved account usernames are ambiguous. No account was selected or changed.");
+    if (key) seen.add(key);
+  }
+  return organizers;
+}
+
 export function filterOrganizers(rows, search = "", status = "all") {
   const query = search.trim().toLowerCase();
   return rows.filter(row => `${row.displayName} ${row.username}`.toLowerCase().includes(query) &&
@@ -43,13 +55,7 @@ export function createOrganizerAccounts(store) {
   }
   async function users() {
     const rows = await store.read("users");
-    rows.filter(row => row.role === "organizer").forEach(validateAccount);
-    const seen = new Set();
-    for (const row of rows) {
-      const key = usernameKey(row.username);
-      if (key && seen.has(key)) throw issue("INVALID_ACCOUNT", "Saved account usernames are ambiguous. No account was selected or changed.");
-      if (key) seen.add(key);
-    }
+    organizerRecords(rows);
     return rows;
   }
   function find(rows, id) {
@@ -90,8 +96,14 @@ export function createOrganizerAccounts(store) {
       if (typeof active !== "boolean") throw issue("INVALID_ACCOUNT", "Choose active or inactive account status.");
       if (!active && options?.confirmed !== true) throw issue("CONFIRMATION_REQUIRED", "Confirm deactivation of this demo organizer account.");
       return enqueue(async () => {
-        find(await users(), id);
-        const row = await store.update("users", id, { active });
+        const row = await store.update("users", id, data => {
+          organizerRecords(data.collections.users);
+          find(data.collections.users, id);
+          if (!active && data.collections.tournamentGames.some(game => game.primaryOrganizerId === id && game.visibility === "published")) {
+            throw issue("PUBLISHED_GAMES_ASSIGNED", "Reassign this organizer's published games, or change them to drafts, before deactivation. Existing assignments were preserved.");
+          }
+          return { active };
+        });
         notify(); return publicAccount(row);
       });
     },

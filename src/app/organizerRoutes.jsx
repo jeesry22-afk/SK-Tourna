@@ -6,6 +6,8 @@ import OrganizerDashboard from "../pages/organizer/Dashboard.jsx";
 import OrganizerLayout from "../layouts/OrganizerLayout.jsx";
 import { AdminPageHeading } from "../features/admin/ManagementUI.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
+import { tournamentGames } from "./gameServices.js";
+import GameDetails from "../pages/organizer/GameDetails.jsx";
 
 function Redirect({ to }) {
   useEffect(() => { window.location.replace(`#${to}`); }, [to]);
@@ -22,7 +24,7 @@ export default function OrganizerRoutes({ info, mainRef }) {
   return (
     <OrganizerLayout mainRef={mainRef} logout={logout}>
       <ErrorBoundary key={info.path}>
-        {info.path === "/organizer" ? <OrganizerDashboard user={user} /> : <><AdminPageHeading eyebrow="ORGANIZER DEMO" title="Page not found" description="This organizer page is not available." /><a className="admin-button admin-button-primary" href="#/organizer">Back to organizer dashboard</a></>}
+        {info.path === "/organizer" ? <OrganizerDashboard user={user} games={tournamentGames} /> : info.gameId ? <GameDetails user={user} games={tournamentGames} gameId={info.gameId} /> : <><AdminPageHeading eyebrow="ORGANIZER DEMO" title="Page not found" description="This organizer page is not available." /><a className="admin-button admin-button-primary" href="#/organizer">Back to organizer dashboard</a></>}
       </ErrorBoundary>
     </OrganizerLayout>
   );

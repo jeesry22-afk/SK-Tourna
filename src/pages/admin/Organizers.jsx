@@ -9,6 +9,7 @@ export default function Organizers() {
   const [search, setSearch] = useState(""), [status, setStatus] = useState("all");
   const [editing, setEditing] = useState(null), [busy, setBusy] = useState(false);
   const [error, setError] = useState(""), [message, setMessage] = useState("");
+  const [actionError, setActionError] = useState("");
   const newButton = useRef(null);
   useEffect(() => {
     let alive = true;
@@ -16,7 +17,7 @@ export default function Organizers() {
     return () => { alive = false; };
   }, []);
   const reload = async () => {
-    setLoading(true); setError("");
+    setLoading(true); setError(""); setActionError("");
     try { setRows(await organizerAccounts.list()); } catch (error) { setError(error.message); }
     finally { setLoading(false); }
   };
@@ -25,16 +26,16 @@ export default function Organizers() {
     if (editing.id) await organizerAccounts.update(editing.id, fields);
     else await organizerAccounts.create(fields);
     setRows(await organizerAccounts.list()); setMessage(editing.id ? "Organizer updated in this browser." : "Organizer created in this browser.");
-    setError(""); closeForm();
+    setError(""); setActionError(""); closeForm();
   };
   const toggle = async row => {
     if (row.active && !window.confirm(`Deactivate ${row.username}? Their organizer demo session will lose access when rechecked.`)) return;
-    setBusy(true); setError(""); setMessage("");
+    setBusy(true); setActionError(""); setMessage("");
     try {
       await organizerAccounts.setActive(row.id, !row.active, { confirmed: true });
       setRows(await organizerAccounts.list());
       setMessage(`${row.username} ${row.active ? "deactivated" : "activated"} in this browser.`);
-    } catch (error) { setError(error.message); }
+    } catch (error) { setActionError(error.message); }
     finally { setBusy(false); }
   };
   const visible = filterOrganizers(rows, search, status);
@@ -44,6 +45,7 @@ export default function Organizers() {
         <button ref={newButton} className="admin-button admin-button-primary" disabled={loading || busy || !!error || !!editing} onClick={() => { setEditing({}); setMessage(""); }}>New organizer</button>
       </AdminPageHeading>
       {error && <div className="admin-form-error" role="alert">{error} <button className="admin-button admin-button-secondary" onClick={reload}>Retry loading accounts</button></div>}
+      {actionError && <p className="admin-form-error" role="alert">{actionError} <a className="admin-text-link" href="#/admin/tournaments">Review competitions</a></p>}
       {message && <p className="organizer-success" role="status">{message}</p>}
       {editing && <AdminPanel title={editing.id ? "Edit organizer" : "Create organizer"}><OrganizerForm key={editing.id || "new"} account={editing} onSave={save} onCancel={closeForm} /></AdminPanel>}
       <AdminPanel title="Demo organizers" description="Saved with the existing temporary demo store" action={<a className="admin-text-link" href="#/organizer-login">Organizer sign in</a>}>

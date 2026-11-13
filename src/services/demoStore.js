@@ -32,6 +32,16 @@ export function createDemoStore(adapter, { createId = () => globalThis.crypto.ra
     validateJson(value);
     return structuredClone(value);
   }
+  function writeFields(input, data) {
+    if (typeof input !== "function") return input;
+    const result = input(structuredClone(data));
+    if (result && typeof result.then === "function") {
+      // These in-queue rules must be synchronous; consume unsupported rejections.
+      Promise.resolve(result).catch(() => {});
+      throw new DemoStorageError("INVALID_DATA", "Demo write fields factories must be synchronous.");
+    }
+    return fields(result);
+  }
   function find(rows, id) {
     const index = rows.findIndex(row => row.id === id);
     if (index === -1) throw new DemoStorageError("NOT_FOUND", "That demo record no longer exists.");
@@ -49,11 +59,12 @@ export function createDemoStore(adapter, { createId = () => globalThis.crypto.ra
     create(name, value) {
       // Capture caller-owned fields before an asynchronous adapter can yield.
       let input;
-      try { collection(name); input = fields(value); } catch (error) { return Promise.reject(error); }
+      try { collection(name); input = typeof value === "function" ? value : fields(value); } catch (error) { return Promise.reject(error); }
       return mutate(async () => {
         const data = await load(), rows = data.collections[name], id = createId();
         if (rows.some(row => row.id === id)) throw new DemoStorageError("CONFLICT", "A demo record already uses that ID. Retry the operation.");
-        const timestamp = now(), row = { ...input, id, createdAt: timestamp, updatedAt: timestamp };
+        const resolved = writeFields(input, data);
+        const timestamp = now(), row = { ...resolved, id, createdAt: timestamp, updatedAt: timestamp };
         rows.push(row);
         await save(data);
         return structuredClone(row);
@@ -61,10 +72,12 @@ export function createDemoStore(adapter, { createId = () => globalThis.crypto.ra
     },
     update(name, id, patch) {
       let input;
-      try { collection(name); input = fields(patch); } catch (error) { return Promise.reject(error); }
+      try { collection(name); input = typeof patch === "function" ? patch : fields(patch); } catch (error) { return Promise.reject(error); }
       return mutate(async () => {
         const data = await load(), rows = data.collections[name], index = find(rows, id);
-        rows[index] = { ...rows[index], ...input, updatedAt: now() };
+        // Domain checks run against current data within this instance's write queue.
+        const resolved = writeFields(input, data);
+        rows[index] = { ...rows[index], ...resolved, updatedAt: now() };
         await save(data);
         return structuredClone(rows[index]);
       });

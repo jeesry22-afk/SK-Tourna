@@ -173,3 +173,11 @@ implementation checklist. These application documents are not agent checkpoints.
 The recommended next bounded task is D1b domain-facing services/hooks and update
 subscriptions, with domain validation and deliberate view integration. It has
 not started. No organizer accounts, assignments or other features were added.
+
+## Subsequent D1c extension
+
+The D1a milestone above is retained as history. D1c adds synchronous fields
+factories to `create`/`update` so domain rules can inspect a defensive copy of the
+current document within the existing write queue. Plain-object calls and the
+load/save adapter are unchanged. See [game assignments](GAME_ASSIGNMENTS.md) for
+the API, invariant checks, verification and unchanged browser-local limitations.

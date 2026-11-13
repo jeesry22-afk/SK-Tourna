@@ -71,7 +71,7 @@ test("session survives reload, skips login, and logout guards browser history", 
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
 });
 
-test("all management views use public fixtures without writes or persistent actions", async ({ page }) => {
+test("existing preview views, public fixture tables and navigation remain intact", async ({ page }) => {
   const errors = [], writes = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("request", request => { if (!["GET", "HEAD"].includes(request.method())) writes.push(request.url()); });
@@ -84,11 +84,12 @@ test("all management views use public fixtures without writes or persistent acti
     await expect(page.getByRole("button", { name: /save|delete|approve|publish/i })).toHaveCount(0);
   }
   await page.goto("/#/admin/tournaments");
-  await expect(page.locator(".admin-table tbody tr")).toHaveCount(4);
+  const categories = page.getByRole("table", { name: "Tournament categories", exact: true });
+  await expect(categories.locator("tbody tr")).toHaveCount(4);
   await page.getByLabel("Search tournaments").fill("Mobile Legends");
-  await expect(page.locator(".admin-table tbody tr")).toHaveCount(1);
+  await expect(categories.locator("tbody tr")).toHaveCount(1);
   await page.getByLabel("Search tournaments").fill("not a tournament");
-  await expect(page.getByRole("status")).toContainText(["0 of 4 categories", "No records match your filters."]);
+  await expect(page.getByRole("region", { name: "Tournament categories", exact: true }).getByRole("status")).toContainText(["0 of 4 categories", "No records match your filters."]);
   await page.goto("/#/admin/seasons");
   await expect(page.locator(".admin-table tbody tr")).toHaveCount(12);
   await page.getByRole("combobox", { name: "Tournament", exact: true }).selectOption("mlbb");

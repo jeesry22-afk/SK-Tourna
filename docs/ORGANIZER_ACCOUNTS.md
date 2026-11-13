@@ -1,5 +1,10 @@
 # D1b: functional organizer demo accounts
 
+The D1b milestone below is retained as history. D1c now adds real assigned-game
+lists/details and blocks deactivation while published games remain assigned;
+draft relationships are preserved. See [game assignments](GAME_ASSIGNMENTS.md)
+for the current rules, routes and verification. Demo session behavior is unchanged.
+
 This is direct user-authorized application work. No AI Development Agent state,
 task, phase, checkpoint or approval was modified. Implemented/tested application
 behavior is not a claim of agent-managed phase completion.
