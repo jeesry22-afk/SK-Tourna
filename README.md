@@ -46,9 +46,32 @@ These states are illustrative, not live availability or permanent fee rules. Reg
 
 ## Highlights and animation
 
-Home Highlights uses the videos in `public/highlights/`, listed with a title and unique ID in `src/highlights.js`. Add supplied MP4 files there and add one entry per video to the list. One video hides the navigation arrows; multiple videos enable previous/next cycling. Videos keep their natural proportions and loop silently while visible, pausing offscreen. The home preview has no caption, counter or pause button. Selecting a highlight opens a video-only overlay over a blurred page and plays with sound, pausing the preview underneath. A plain × is the only visible control; Escape, Close or clicking outside the video returns focus and resumes the silent preview. No card, heading, playback bars or play icons appear in the overlay. Autoplay remains subject to browser/device settings. Supply captions with any speech-based clips before publishing.
+Home Highlights uses the videos in `public/highlights/`, listed with a title and unique ID in `src/features/highlights/highlights.js`. Add supplied MP4 files there and add one entry per video to the list. One video hides the navigation arrows; multiple videos enable previous/next cycling. Videos keep their natural proportions and loop silently while visible, pausing offscreen. The home preview has no caption, counter or pause button. Selecting a highlight opens a video-only overlay over a blurred page and plays with sound, pausing the preview underneath. A plain × is the only visible control; Escape, Close or clicking outside the video returns focus and resumes the silent preview. No card, heading, playback bars or play icons appear in the overlay. Autoplay remains subject to browser/device settings. Supply captions with any speech-based clips before publishing.
 
 Home tournament/news cards reveal once on scroll and stay visible with reduced motion or keyboard focus. Registration-open season banners show the current preview slot count at the top right; live capacity enforcement still requires the planned backend.
+
+## Project structure
+
+Application bootstrap and hash routing live in `src/app/`, public route pages in
+`src/pages/public/`, and domain components/data in `src/features/`. The public
+shell lives in `src/layouts/PublicLayout.jsx`; imported images and global CSS live
+in `src/assets/` and `src/styles/`. Public video URLs remain in `public/highlights/`.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the directory tree, complete
+migration map, data flow and public/admin layout separation.
+
+## Development admin preview
+
+Open `/#/admin-login` and sign in with username `admin` and password `admin123`.
+This is an explicitly development-only client-side login, not real security.
+It uses a browser-tab `sessionStorage` marker and grants no server access. Do not
+enter real credentials or sensitive information.
+
+The responsive `/#/admin` workspace has read-only tournament, season, team,
+highlight and news views derived from the existing public fixtures. Registrations
+is clearly not connected; no submissions or management changes are saved. Logout
+clears the demo session. See [docs/ADMIN.md](docs/ADMIN.md) for all routes, created
+and modified files, limitations and backend follow-up.
 
 ## Checks
 
@@ -62,6 +85,6 @@ Browser tests use installed Microsoft Edge by default and start their own server
 
 ## Scope
 
-There is no backend, applicant account system, organizer dashboard, live score feed, actual registration, payment processing or deployment. Brackets use static sample matches, not a tournament-generation engine. Standings use sample points and tie-break rules. Google Fonts requires network access; system fallbacks are available.
+There is no backend, applicant account system, production organizer authentication, live score feed, actual registration, payment processing or deployment. The admin control panel is a read-only development preview. Brackets use static sample matches, not a tournament-generation engine. Standings use sample points and tie-break rules. Google Fonts requires network access; system fallbacks are available.
 
 See [DESIGN.md](DESIGN.md) for the current interface decisions and [docs/REGISTRATION.md](docs/REGISTRATION.md) for agreed registration behavior and backend follow-up.

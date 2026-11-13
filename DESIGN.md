@@ -4,6 +4,12 @@
 
 Public browsing and registration previews for Sangguniang Kabataan, Barangay Manga, Matanao. Visitors browse categories, seasons, results, brackets, standings, team lineups and news. Organizer workflows and live registration belong to the future backend.
 
+Phase 2 adds an independent, read-only admin development preview at `/#/admin-login`
+and `/#/admin`. Its navy sidebar, white topbar, restrained SK accents and scoped
+styles leave the public interface unchanged. The demo login provides no real
+security. See [admin scope and behavior](docs/ADMIN.md); live organizer operations
+remain future backend work.
+
 Teams, results, schedules, capacity and news remain demonstration data. Repeated sample labels and the preview strip are intentionally hidden for visual review; this does not make the data official. Forms and submission outcomes still explain that nothing is sent or reserved. Use the supplied SK seal without alteration. Category/news covers and team initials are illustrative, not official game artwork or real player photos.
 
 The visual direction is civic sports editorial: white surfaces, navy text, restrained SK blue/red/yellow accents, strong condensed section headings and readable sans-serif body text. Original geometric backgrounds and diagonal cover artwork support the sports identity without overpowering content.
@@ -42,7 +48,7 @@ Preview submissions must state that nothing was sent, saved, reserved or emailed
 
 ## Highlights and motion
 
-Highlights sits between Tournaments and News. Use owner-supplied videos from public/highlights, listed in src/highlights.js. Preserve intrinsic video proportions with viewport limits; do not force footage into a fixed landscape frame. Previews loop silently while visible and pause offscreen. One clip has no arrows; multiple clips have previous/next controls and pause the old clip on selection. No home caption, counter, instruction or pause button is shown.
+Highlights sits between Tournaments and News. Use owner-supplied videos from public/highlights, listed in src/features/highlights/highlights.js. Preserve intrinsic video proportions with viewport limits; do not force footage into a fixed landscape frame. Previews loop silently while visible and pause offscreen. One clip has no arrows; multiple clips have previous/next controls and pause the old clip on selection. No home caption, counter, instruction or pause button is shown.
 
 Selecting a video opens it with sound over a blurred, dimmed page. The focused overlay contains only the video and a plain white close glyph, with a transparent 44px touch target. No surrounding card, heading, play icon or playback bars. Escape, close and outside-click dismiss it, stop sound, restore focus and resume the visible silent preview. Browser/device playback policy may limit autoplay. Supply captions for speech-based videos before publishing; no full media accessibility audit has been performed.
 

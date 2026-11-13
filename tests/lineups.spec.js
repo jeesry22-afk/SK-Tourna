@@ -51,3 +51,31 @@ test("season teams open their sample lineups without social links", async ({
   }
   expect(errors).toEqual([]);
 });
+
+test("a delayed dialog close does not steal focus from the next lineup card", async ({ page }) => {
+  await page.goto("/#/tournaments/codm/2026");
+  await page.getByRole("button", { name: "Lineups", exact: true }).click();
+  await page.getByRole("button", { name: "View Manga Raiders lineup", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Manga Raiders", exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    document.querySelector(".roster-dialog").close();
+    document.querySelectorAll(".lineup-card")[1].focus();
+  });
+  // Native focus restoration precedes the queued close event and React cleanup.
+  await expect(page.locator(".roster-dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "View Eastside Five lineup", exact: true })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Eastside Five", exact: true })).toBeVisible();
+});
+
+test("the next lineup can open while the previous native close event is queued", async ({ page }) => {
+  await page.goto("/#/tournaments/codm/2026");
+  await page.getByRole("button", { name: "Lineups", exact: true }).click();
+  await page.getByRole("button", { name: "View Manga Raiders lineup", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Manga Raiders", exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    document.querySelector(".roster-dialog").close();
+    document.querySelectorAll(".lineup-card")[1].click();
+  });
+  await expect(page.getByRole("dialog", { name: "Eastside Five", exact: true })).toBeVisible();
+});

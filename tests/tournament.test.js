@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { categories } from "../src/features/tournaments/data.js";
 import {
   standings,
   filterMatches,
-  categories,
   seasonsFor,
   matchesFor,
-} from "../src/data.js";
+} from "../src/features/season/data.js";
 
 test("round-robin standings count only completed matches and keep every team", () => {
   const teams = [

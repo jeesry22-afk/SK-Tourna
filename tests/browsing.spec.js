@@ -118,6 +118,29 @@ test("all category seasons and news articles resolve", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("invalid public routes retain the not-found page", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  for (const route of [
+    "/administrator",
+    "/admin-login-extra",
+    "/tournaments/mlbb/unknown",
+    "/tournaments/mlbb/2026/unknown",
+    "/news/unknown",
+    "/news/formats/unknown",
+  ]) {
+    await page.goto(`/#${route}`);
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(page.locator("header .brand")).toBeVisible();
+    await expect(page.locator("footer .brand")).toBeVisible();
+    await expect(page.locator(".registration-form")).toHaveCount(0);
+    await page.getByRole("link", { name: "Explore tournaments", exact: true }).click();
+    await expect(page).toHaveURL(/#\/tournaments$/);
+    await expect(page.locator(".category-card")).toHaveCount(4);
+  }
+  expect(errors).toEqual([]);
+});
+
 for (const width of [320, 360, 768, 1440, 1920]) {
   test(`responsive navigation and bracket containment at ${width}px`, async ({
     page,
