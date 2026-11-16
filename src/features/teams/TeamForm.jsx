@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from "react";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges.js";
+import { useFieldFeedback } from "../forms/useFieldFeedback.js";
 
 const freshPlayer = () => ({ name: "", gameId: "", zone: "", birthDate: "", jersey: "", clientKey: globalThis.crypto.randomUUID() });
 export default function TeamForm({ team, onSave, onCancel, onReload }) {
   const [name, setName] = useState(team.name), [email, setEmail] = useState(team.email), [representativeName, setRepresentative] = useState(team.representativeName);
   const [players, setPlayers] = useState(() => team.players.map(row => ({ ...row, clientKey: row.id }))), [captainId, setCaptain] = useState(team.captainId || "");
   const [confirmedRemoval, setRemoval] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const currentFields = JSON.stringify([name, email, representativeName, players, captainId]);
+  const originalFields = useRef(currentFields);
+  const confirmDiscard = useUnsavedChanges(currentFields !== originalFields.current, busy);
   const heading = useRef(null), issue = useRef(null);
   useEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => { if (error) issue.current?.focus(); }, [error]);
+  useFieldFeedback(error, issue);
   const editPlayer = (index, key, value) => setPlayers(rows => rows.map((row, i) => i === index ? { ...row, [key]: value } : row));
   const remove = (player, index) => {
     if (player.id && !window.confirm("Remove this saved player? Saving will return the lineup to Draft. Removing the captain clears that selection.")) return;
@@ -47,6 +53,6 @@ export default function TeamForm({ team, onSave, onCancel, onReload }) {
       <button type="button" className="admin-button admin-button-secondary" disabled={players.length >= team.rules.maxPlayers} onClick={() => setPlayers(rows => [...rows, freshPlayer()])}>Add player</button>
       <div className="organizer-actions"><button className="admin-button admin-button-primary" type="submit">{busy ? "Saving…" : "Save team"}</button></div>
     </fieldset>
-    <button type="button" className="admin-button admin-button-secondary" onClick={onCancel} disabled={busy}>Cancel team edits</button>
+    <button type="button" className="admin-button admin-button-secondary" onClick={() => { if (confirmDiscard()) onCancel(); }} disabled={busy}>Cancel team edits</button>
   </form>;
 }

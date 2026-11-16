@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges.js";
+import { useFieldFeedback } from "../forms/useFieldFeedback.js";
 import { scheduleInput, scheduleInstant, SCHEDULE_ZONE_LABEL } from "./time.js";
 
 const storedTime = (value, original) => original && value === scheduleInput(original) ? original : scheduleInstant(value);
@@ -7,10 +9,13 @@ export default function MatchForm({ match, catalog, gameId, onSave, onCancel, on
   const [fields, setFields] = useState(() => ({ tournamentGameId: initialGame, homeTeamId: match.homeTeamId || "", awayTeamId: match.awayTeamId || "",
     startsAt: scheduleInput(match.startsAt), endsAt: scheduleInput(match.endsAt), venue: match.venue || "", series: match.series || catalog.games.find(game => game.id === initialGame)?.formats[0] || "" }));
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const originalFields = useRef(JSON.stringify(fields));
+  const confirmDiscard = useUnsavedChanges(JSON.stringify(fields) !== originalFields.current, busy);
   const heading = useRef(null), issue = useRef(null);
   useEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => { if (error) issue.current?.focus(); }, [error]);
-  const change = event => { const { name, value } = event.target; setError(""); setFields(current => ({ ...current, [name]: value,
+  useFieldFeedback(error, issue);
+  const change = event => { const { name, value } = event.target; if (name === "tournamentGameId" && !confirmDiscard()) return; setError(""); setFields(current => ({ ...current, [name]: value,
     ...(name === "tournamentGameId" ? { homeTeamId: "", awayTeamId: "", series: catalog.games.find(game => game.id === value)?.formats[0] || "" } : {}) })); };
   const game = catalog.games.find(game => game.id === fields.tournamentGameId), teams = catalog.teams.filter(team => team.tournamentGameId === fields.tournamentGameId);
   return <form className="organizer-form game-form match-form" aria-label="Match schedule form" noValidate onSubmit={async event => {
@@ -33,7 +38,7 @@ export default function MatchForm({ match, catalog, gameId, onSave, onCancel, on
       <label>Ends (PHT, UTC+08:00)<input type="datetime-local" name="endsAt" value={fields.endsAt} onChange={change} required /></label>
       <label>Venue or online lobby<input name="venue" value={fields.venue} onChange={change} maxLength={160} required /></label>
       <label>Match format<select aria-label="Match format" name="series" value={fields.series} onChange={change} disabled={!!match.result}>{game?.formats.map(format => <option key={format}>{format}</option>)}</select></label>
-      <div className="organizer-actions"><button className="admin-button admin-button-primary" type="submit">{busy ? "Saving…" : "Save schedule"}</button><button className="admin-button admin-button-secondary" type="button" onClick={onCancel}>Cancel schedule edits</button></div>
+      <div className="organizer-actions"><button className="admin-button admin-button-primary" type="submit">{busy ? "Saving…" : "Save schedule"}</button><button className="admin-button admin-button-secondary" type="button" onClick={() => { if (confirmDiscard()) onCancel(); }}>Cancel schedule edits</button></div>
     </fieldset>
   </form>;
 }

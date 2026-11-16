@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from "react";
 import { endDemoSession, readDemoSession, startDemoSession, validateDemoCredentials } from "./session.js";
+import { confirmUnsavedChanges } from "../forms/unsavedChanges.js";
 
 const DemoAuthContext = createContext(null);
 
@@ -11,6 +12,7 @@ export function DemoAuthProvider({ children }) {
     return issue;
   };
   const logout = () => {
+    if (!confirmUnsavedChanges()) return;
     endDemoSession();
     setAuthenticated(false);
   };

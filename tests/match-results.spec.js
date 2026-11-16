@@ -46,7 +46,7 @@ test("Admin saves private draft, finalizes result, reviews correction/history an
   await page.reload(); await open(page); await expect(form(page).getByLabel("Game 2 home score", { exact: true })).toHaveValue("1");
   const visitor = await context.newPage(); await visitor.goto("/#/schedule/mlbb-2026"); await expect(visitor.locator(".demo-schedule-card .match-score > strong")).toHaveText("VS");
   await finalize(page); await expect(table(page)).toContainText("Finalized"); await expect(visitor.locator(".demo-schedule-card .match-score > strong")).toHaveText("2 : 0");
-  await page.getByLabel("Result competition", { exact: true }).selectOption("mlbb-2026"); await expect(page.getByRole("table", { name: "Demo competition standings", exact: true }).locator("tbody tr").first()).toContainText("Demo Alpha");
+  await page.getByLabel("Workspace competition", { exact: true }).selectOption("mlbb-2026"); await expect(page.getByRole("table", { name: "Demo competition standings", exact: true }).locator("tbody tr").first()).toContainText("Demo Alpha");
   await visitor.goto("/#/tournaments/mlbb/2026"); await visitor.getByRole("button", { name: "Standings", exact: true }).click(); await expect(visitor.getByRole("table", { name: "Demo competition standings", exact: true }).locator("tbody tr").first()).toContainText("Demo Alpha");
   for (const secret of ["demo@gmail.com", "Alpha-0", "1234"]) await expect(visitor.getByText(secret, { exact: false })).toHaveCount(0);
   await open(page); await enter(page, [[0, 1], [0, 1]]); await form(page).getByLabel("Correction reason", { exact: true }).fill("Correct a transcribed winner");

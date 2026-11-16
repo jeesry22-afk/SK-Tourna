@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { confirmUnsavedChanges } from "../forms/unsavedChanges.js";
 
 export function useOrganizerSession(session, accounts, route) {
   const [state, setState] = useState({ loading: true, user: null, error: "" });
   const revision = useRef(0);
   const resume = useCallback(async () => {
     const current = ++revision.current;
-    setState({ loading: true, user: null, error: "" });
+    setState(current => current.user ? current : { loading: true, user: null, error: "" });
     try {
       const user = await session.resume();
       if (current === revision.current) setState({ loading: false, user, error: "" });
@@ -37,6 +38,7 @@ export function useOrganizerSession(session, accounts, route) {
     } catch (error) { return error.message; }
   };
   const logout = () => {
+    if (!confirmUnsavedChanges()) return;
     revision.current++; session.logout();
     setState({ loading: false, user: null, error: "" });
   };

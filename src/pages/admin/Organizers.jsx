@@ -10,7 +10,12 @@ export default function Organizers() {
   const [editing, setEditing] = useState(null), [busy, setBusy] = useState(false);
   const [error, setError] = useState(""), [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
-  const newButton = useRef(null);
+  const newButton = useRef(null), returnFocus = useRef(false);
+  useEffect(() => {
+    if (!editing && !loading && !busy && returnFocus.current) {
+      newButton.current?.focus(); returnFocus.current = false;
+    }
+  }, [editing, loading, busy]);
   useEffect(() => {
     let alive = true;
     organizerAccounts.list().then(data => { if (alive) setRows(data); }).catch(error => { if (alive) setError(error.message); }).finally(() => { if (alive) setLoading(false); });
@@ -21,7 +26,7 @@ export default function Organizers() {
     try { setRows(await organizerAccounts.list()); } catch (error) { setError(error.message); }
     finally { setLoading(false); }
   };
-  const closeForm = () => { setEditing(null); requestAnimationFrame(() => newButton.current?.focus()); };
+  const closeForm = () => { returnFocus.current = true; setEditing(null); };
   const save = async fields => {
     if (editing.id) await organizerAccounts.update(editing.id, fields);
     else await organizerAccounts.create(fields);

@@ -43,6 +43,7 @@ test("public demo submission persists, Admin and assigned organizer inspect and 
   await fillTeam(page, "  DEMO TEAM  ", "different");
   await page.getByRole("button", { name: "Submit demo registration", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("already has");
+  page.once("dialog", async dialog => { expect(dialog.type()).toBe("confirm"); expect(dialog.message()).toContain("unsaved changes"); await dialog.accept(); });
   await login(page, "admin"); await page.goto("/#/admin/registrations");
   await expect(page.getByRole("table", { name: "Registration queue", exact: true })).toContainText("Demo team");
   await page.getByRole("button", { name: "Inspect Demo team", exact: true }).click();
@@ -99,12 +100,12 @@ test("demo capacity and window settings persist and closed competitions refuse p
   await setup(page); await login(page, "admin"); await page.goto("/#/admin/tournaments");
   await page.getByRole("button", { name: "Edit game SK MLBB 2026", exact: true }).click();
   await page.getByLabel("Team capacity", { exact: true }).fill("3");
-  await page.getByLabel("Registration opens", { exact: true }).fill("2099-01-01T12:00");
+  await page.getByLabel("Registration opens (PHT, UTC+08:00)", { exact: true }).fill("2099-01-01T12:00");
   await page.getByRole("button", { name: "Save game", exact: true }).click();
   await expect(page.getByRole("form", { name: "Edit competition form", exact: true })).toHaveCount(0);
   await page.reload(); await page.getByRole("button", { name: "Edit game SK MLBB 2026", exact: true }).click();
   await expect(page.getByLabel("Team capacity", { exact: true })).toHaveValue("3");
-  await expect(page.getByLabel("Registration opens", { exact: true })).toHaveValue("2099-01-01T12:00");
+  await expect(page.getByLabel("Registration opens (PHT, UTC+08:00)", { exact: true })).toHaveValue("2099-01-01T12:00");
   await page.goto("/#/registrations/mlbb-2026");
   await expect(page.getByRole("heading", { name: "Online registration unavailable", exact: true })).toBeVisible();
   await expect(page.locator(".registration-form")).toHaveCount(0);

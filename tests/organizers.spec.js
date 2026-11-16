@@ -38,6 +38,7 @@ test("Admin creates, edits, filters and confirms deactivation of persistent orga
   await page.getByLabel("Demo password", { exact: true }).fill("organizer123");
   await page.getByRole("button", { name: "Save organizer", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("already in use");
+  page.once("dialog", async dialog => { expect(dialog.message()).toContain("unsaved changes"); await dialog.accept(); });
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("button", { name: "Edit organizer1", exact: true }).click();
   await page.getByLabel("Display name", { exact: true }).fill("Edited Demo Organizer");
@@ -155,6 +156,7 @@ test("blocked organizer session storage and failed account saves show errors wit
   await page.getByLabel("Display name", { exact: true }).fill("Failed name");
   await page.getByRole("button", { name: "Save organizer", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("could not be saved");
+  page.once("dialog", async dialog => { expect(dialog.type()).toBe("beforeunload"); await dialog.accept(); });
   await page.reload();
   await expect(page.getByRole("table", { name: "Organizer accounts", exact: true })).toContainText("Demo Organizer");
   await page.addInitScript(() => {

@@ -6,9 +6,10 @@ import BracketView from "./BracketView.jsx";
 import {sameBracketPair} from "./engine.js";
 import {scheduleTime} from "../matches/time.js";
 
-export default function BracketManagement({service,schedules,results,games,teams,registrations,actor,gameId=""}){
+export default function BracketManagement({service,schedules,results,games,teams,registrations,actor,gameId="",competitionManaged=false}){
   const[competition,setCompetition]=useState(""),[method,setMethod]=useState("manual"),[seedIds,setSeedIds]=useState(null),[preview,setPreview]=useState(null),[selected,setSelected]=useState(null),[schedule,setSchedule]=useState(null),[existing,setExisting]=useState(""),[reason,setReason]=useState(""),[message,setMessage]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const id=gameId||competition;
+  useEffect(()=>{setSeedIds(null);setPreview(null);setSelected(null);setSchedule(null);setExisting("");setError("");setMessage("");},[gameId]);
   const load=useCallback(async()=>{const caller={role:actor.role,...(actor.id?{id:actor.id}:{})},catalog=await service.catalog(caller);return{catalog,...(id&&catalog.some(row=>row.id===id)?await service.get(caller,id):{}),scheduleCatalog:id&&catalog.some(row=>row.id===id)?await schedules.list(caller,{gameId:id}):null}},[service,schedules,actor.role,actor.id,id]);
   const{loading,data,error:loadError,refresh}=useRegistrationData(service,games,load);
   useEffect(()=>{const stops=[schedules,results,teams,registrations].map(source=>source.subscribe(refresh));return()=>stops.forEach(stop=>stop());},[schedules,results,teams,registrations,refresh]);
@@ -17,9 +18,9 @@ export default function BracketManagement({service,schedules,results,games,teams
   const candidates=node?.homeTeamId&&node?.awayTeamId?data.matches.filter(row=>sameBracketPair(row,node.homeTeamId,node.awayTeamId)):[];
   const move=(index,offset)=>{const next=[...seeds];[next[index],next[index+offset]]=[next[index+offset],next[index]];setSeedIds(next);setPreview(null);};
   return <AdminPanel title="Single-Elimination bracket" description="Temporary browser-local bracket. Byes and finalized results determine progression; frontend permissions are not production security.">
-    {message&&<p className="organizer-success">{message}</p>}{(error||loadError)&&<p className="admin-form-error" role="alert">{error||loadError} <button className="admin-button admin-button-secondary" onClick={refresh}>Reload bracket</button></p>}
-    {loading?<p>Loading bracket…</p>:!loadError&&data&&<>
-      {!gameId&&<label className="admin-toolbar">Competition<select aria-label="Bracket competition" value={competition} disabled={busy} onChange={event=>{setCompetition(event.target.value);setSeedIds(null);setPreview(null);setSelected(null);setSchedule(null);setError("");setMessage("");}}><option value="">Choose Single elimination competition</option>{data.catalog.map(game=><option value={game.id} key={game.id}>{game.name}</option>)}</select></label>}
+    {message&&<p className="organizer-success" role="status">{message}</p>}{(error||loadError)&&<p className="admin-form-error" role="alert">{error||loadError} <button className="admin-button admin-button-secondary" onClick={refresh}>Reload bracket</button></p>}
+    {loading?<p role="status">Loading bracket…</p>:!loadError&&data&&<>
+      {!gameId&&!competitionManaged&&<label className="admin-toolbar">Competition<select aria-label="Bracket competition" value={competition} disabled={busy} onChange={event=>{setCompetition(event.target.value);setSeedIds(null);setPreview(null);setSelected(null);setSchedule(null);setError("");setMessage("");}}><option value="">Choose Single elimination competition</option>{data.catalog.map(game=><option value={game.id} key={game.id}>{game.name}</option>)}</select></label>}
       {!data.game?<p>Choose an assigned Single elimination competition. Other formats retain their existing views.</p>:<>
         <fieldset className="bracket-seeding" disabled={busy}>
           <label>Seeding method<select aria-label="Seeding method" value={method} onChange={event=>{setMethod(event.target.value);setPreview(null);}}><option value="manual">Manual seed order</option><option value="name">Team name (deterministic)</option></select></label>

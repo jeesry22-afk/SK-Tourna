@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { registrationFor, validateRegistration } from "./registration.js";
+import { useUnsavedChanges } from "../forms/useUnsavedChanges.js";
 
 const emptyPlayer = () => ({
   name: "",
@@ -20,6 +21,7 @@ function TeamForm({ category, season, settings, onSubmit, onReset }) {
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
+  useUnsavedChanges(!submitted && (!!email || !!teamName || !!logo || players.some(player => Object.values(player).some(Boolean))), busy);
   const outcome = useRef(null);
   useEffect(() => {
     if (!logo) {

@@ -3,20 +3,24 @@ import { AdminPanel, AdminTable, StatusBadge } from "../admin/ManagementUI.jsx";
 import { useRegistrationData } from "../registrations/useRegistrationData.js";
 import ResultForm from "./ResultForm.jsx";
 import StandingsTable from "./StandingsTable.jsx";
+import { useWorkspaceFilters } from "../admin/useWorkspaceFilters.js";
 
-export default function ResultManagement({ service, schedules, games, teams, registrations, actor, gameId = "" }) {
-  const [competition, setCompetition] = useState(""), [status, setStatus] = useState(""), [editing, setEditing] = useState(null), [message, setMessage] = useState("");
+export default function ResultManagement({ service, schedules, games, teams, registrations, actor, gameId = "", competitionManaged = false }) {
+  const [filters, updateFilters] = useWorkspaceFilters();
+  const competition = filters.game, status = filters.rstatus;
+  const [editing, setEditing] = useState(null), [message, setMessage] = useState("");
   const selected = gameId || competition;
   const load = useCallback(async () => ({ ...await service.list({ role: actor.role, ...(actor.id ? { id: actor.id } : {}) }, { gameId: selected, status }), standings: selected ? await service.standings({ role: actor.role, ...(actor.id ? { id: actor.id } : {}) }, selected) : null }), [service, actor.role, actor.id, selected, status]);
   const { loading, data, error, refresh } = useRegistrationData(service, games, load);
   useEffect(() => { const stops = [schedules, teams, registrations].map(source => source.subscribe(refresh)); return () => stops.forEach(stop => stop()); }, [schedules, teams, registrations, refresh]);
+  useEffect(() => { setEditing(null); setMessage(""); }, [gameId, competition, status]);
   const current = data?.matches.find(row => row.id === editing?.id);
   return <AdminPanel title="Match results and standings" description="Temporary browser-local demo. Result edits are separate from schedule edits. Frontend permissions are not production security.">
     {message && <p className="organizer-success" role="status">{message}</p>}
-    {error ? <p className="admin-form-error" role="alert">{error} <button className="admin-button admin-button-secondary" onClick={refresh}>Retry results</button></p> : loading ? <p>Loading results…</p> : data && <>
+    {error ? <p className="admin-form-error" role="alert">{error} <button className="admin-button admin-button-secondary" onClick={refresh}>Retry results</button></p> : loading ? <p role="status">Loading results…</p> : data && <>
       <div className="admin-toolbar">
-        {!gameId && <label>Competition<select aria-label="Result competition" value={competition} onChange={event => { setCompetition(event.target.value); setEditing(null); setMessage(""); }}><option value="">All competitions</option>{data.games.map(game => <option key={game.id} value={game.id}>{game.name}</option>)}</select></label>}
-        <label>Status<select aria-label="Result status" value={status} onChange={event => { setStatus(event.target.value); setEditing(null); }}><option value="">All result statuses</option>{["Not recorded", "Draft", "Finalized", "Correction draft"].map(value => <option key={value}>{value}</option>)}</select></label>
+        {!gameId && !competitionManaged && <label>Competition<select aria-label="Result competition" value={competition} onChange={event => updateFilters({ game: event.target.value })}><option value="">All competitions</option>{data.games.map(game => <option key={game.id} value={game.id}>{game.name}</option>)}</select></label>}
+        <label>Status<select aria-label="Result status" value={status} onChange={event => updateFilters({ rstatus: event.target.value })}><option value="">All result statuses</option>{["Not recorded", "Draft", "Finalized", "Correction draft"].map(value => <option key={value}>{value}</option>)}</select></label>
       </div>
       {!data.matches.length ? <p className="admin-empty-state">No demo matches match these result filters. Create a schedule with confirmed teams first.</p> : <AdminTable label="Match results" rows={data.matches} rowKey={row => row.id} columns={[
         { key: "match", label: "Match", render: row => <span className="admin-record-title">{row.homeName} vs {row.awayName}<small>{row.gameName} · {row.series}</small></span> },
