@@ -1,5 +1,13 @@
 # D1a: temporary browser storage foundation
 
+**November 15 update:** The D1a description below is historical. Current browser
+mutations and absent-document initialization acquire an origin-wide Web Lock.
+The adapter also commits a browser IndexedDB snapshot/revision to avoid stale
+localStorage renderer caches; the existing version-1 document is preserved.
+Missing/denied safe storage capabilities reject writes rather than using a
+misleading unlocked fallback. Injected memory adapters remain valid for tests.
+See [current storage decision, failure behavior and limits](audits/2026-11-15/coordinated-improvements.md).
+
 This is direct, user-authorized application development. It does not start,
 complete, approve or otherwise change an AI Development Agent task or phase.
 The agent's existing integration blockers and approval history are unchanged.

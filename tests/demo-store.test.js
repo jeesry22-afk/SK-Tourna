@@ -6,6 +6,7 @@ import { createDemoSeed } from "../src/services/demoSeed.js";
 import { validateDemoData } from "../src/services/demoData.js";
 
 const stamp = "2026-11-13T12:00:00.000Z";
+const testLocks = { request: (name, operation) => operation() };
 function browserStorage() {
   const values = new Map();
   return {
@@ -14,7 +15,7 @@ function browserStorage() {
   };
 }
 function setup(storage = browserStorage(), options = {}) {
-  const adapter = createLocalStorageAdapter(() => storage);
+  const adapter = createLocalStorageAdapter(() => storage, () => testLocks);
   return { storage, adapter, store: createDemoStore(adapter, options) };
 }
 const code = expected => error => error.code === expected;
@@ -55,7 +56,7 @@ test("seed gives repeated fixture teams and matches distinct game-scoped identit
 test("construction is lazy and initialization seeds only an absent key", async () => {
   let access = 0;
   const storage = browserStorage();
-  const store = createDemoStore(createLocalStorageAdapter(() => { access++; return storage; }));
+  const store = createDemoStore(createLocalStorageAdapter(() => { access++; return storage; }, () => testLocks));
   assert.equal(access, 0);
   await store.initialize();
   await store.update("gameTypes", "mlbb", { name: "Edited locally" });

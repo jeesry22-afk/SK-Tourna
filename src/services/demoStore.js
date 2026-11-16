@@ -5,14 +5,18 @@ import { createDemoSeed } from "./demoSeed.js";
 // belong in feature services; this module has no browser-storage dependency.
 export function createDemoStore(adapter, { createId = () => globalThis.crypto.randomUUID(), now = () => new Date().toISOString() } = {}) {
   let pending = Promise.resolve();
-  function mutate(operation) {
+  function enqueue(operation) {
     const result = pending.then(operation);
     pending = result.catch(() => {});
     return result;
   }
-  async function load() {
+  const exclusive = operation => adapter.withLock ? adapter.withLock(operation) : operation();
+  const mutate = operation => enqueue(() => exclusive(operation));
+  async function load(locked = false) {
     let data = await adapter.load();
     if (data === null) {
+      // Initialization is a write too; re-read after acquiring the shared lock.
+      if (!locked) return exclusive(() => load(true));
       data = createDemoSeed();
       await adapter.save(data);
     }
@@ -48,9 +52,9 @@ export function createDemoStore(adapter, { createId = () => globalThis.crypto.ra
     return index;
   }
   return {
-    initialize() { return mutate(load); },
+    initialize() { return enqueue(() => load()); },
     read(name, id) {
-      return mutate(async () => {
+      return enqueue(async () => {
         collection(name);
         const rows = (await load()).collections[name];
         return id === undefined ? rows : rows[find(rows, id)];
@@ -61,7 +65,7 @@ export function createDemoStore(adapter, { createId = () => globalThis.crypto.ra
       let input;
       try { collection(name); input = typeof value === "function" ? value : fields(value); } catch (error) { return Promise.reject(error); }
       return mutate(async () => {
-        const data = await load(), rows = data.collections[name], id = createId();
+        const data = await load(true), rows = data.collections[name], id = createId();
         if (rows.some(row => row.id === id)) throw new DemoStorageError("CONFLICT", "A demo record already uses that ID. Retry the operation.");
         const resolved = writeFields(input, data);
         const timestamp = now(), row = { ...resolved, id, createdAt: timestamp, updatedAt: timestamp };
@@ -74,8 +78,8 @@ export function createDemoStore(adapter, { createId = () => globalThis.crypto.ra
       let input;
       try { collection(name); input = typeof patch === "function" ? patch : fields(patch); } catch (error) { return Promise.reject(error); }
       return mutate(async () => {
-        const data = await load(), rows = data.collections[name], index = find(rows, id);
-        // Domain checks run against current data within this instance's write queue.
+        const data = await load(true), rows = data.collections[name], index = find(rows, id);
+        // Domain checks run against current data inside the queue and adapter lock.
         const resolved = writeFields(input, data);
         rows[index] = { ...rows[index], ...resolved, updatedAt: now() };
         await save(data);
@@ -85,7 +89,7 @@ export function createDemoStore(adapter, { createId = () => globalThis.crypto.ra
     remove(name, id) {
       return mutate(async () => {
         collection(name);
-        const data = await load(), rows = data.collections[name];
+        const data = await load(true), rows = data.collections[name];
         const [removed] = rows.splice(find(rows, id), 1);
         await save(data);
         return removed;
