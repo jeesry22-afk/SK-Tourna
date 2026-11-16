@@ -1,10 +1,19 @@
 # Application architecture
 
-The React/Vite prototype uses feature-based modules and the existing hand-written
-hash router. Phase 2 adds a read-only admin development preview with a simulated
-login; public fixtures, registration previews, styles and interactions remain
-unchanged. No routing dependency or backend was added. See [ADMIN.md](ADMIN.md)
-for the current admin routes, limitations and complete Phase 2 file list.
+November 15 coordination update: admin and organizer route areas now load lazily
+with accessible pending/error states. `App` owns guarded hash navigation;
+allowlisted filter queries update only after discard confirmation. Shared
+background reads preserve active editors but clear old data on selection changes
+or access failure. Browser mutations use Web Locks and an IndexedDB committed
+snapshot journal alongside the unchanged version-1 localStorage document.
+See [implementation and verification](audits/2026-11-15/coordinated-improvements.md).
+
+The React/Vite application uses feature-based modules and a hand-written hash
+router. Public fixtures coexist with a functional browser-local admin/organizer
+demo. Domain services support accounts, competition assignments, registrations,
+managed rosters, schedules, results/standings and generated single-elimination
+brackets. No backend, database server, production authentication, email service or
+cross-device storage is implemented. See [ADMIN.md](ADMIN.md) for current routes.
 
 ## Entry point and data flow
 
@@ -17,7 +26,8 @@ the hash changes.
 
 `src/app/routes.jsx` selects login/admin/public areas and resolves public category,
 season and article records. `src/app/adminRoutes.jsx` handles demo session guards
-and the eight admin views. `DemoAuthProvider` in App supplies tab-local demo state.
+and the admin views; `organizerRoutes.jsx` selects assigned-organizer pages.
+`DemoAuthProvider` in App supplies tab-local demo state.
 Pages compose domain components from `src/features/`.
 Feature modules never import application bootstrap, layouts or pages.
 
@@ -35,10 +45,24 @@ because its consumers are match and bracket components. Only the existing icons
 and empty-state component have consumers across feature/page boundaries and live
 in `src/components/`. `SectionTitle` remains local to Home, its only consumer.
 
-There are no API integrations, shared hooks or general utility modules today, so
-there are no speculative `services/`, `hooks/` or `lib/` directories. Admin/auth
-pages and `features/admin/` now have actual consumers. Create further modules
-only when their responsibilities require them.
+`src/app/*Services.js` composes pure feature-service factories around one injected
+demo store. `src/services/demoStore.js` owns JSON metadata, cloning and serialized
+collection operations; `localStorageAdapter.js` persists the versioned document.
+Domain services own field validation, relationships, actor/assignment simulation,
+capacity, eligibility and lifecycle transitions. React calls these in-process
+methods; there is no HTTP business API. Shared subscriptions and storage/focus/
+visibility events refresh views. The dashboard reads the same service projections
+as management screens, never treats failed reads as zero, and distinguishes static
+categories from saved competitions and managed teams.
+
+The document has users, seasons, gameTypes, tournamentGames, registrations, teams,
+teamMembers, matches, highlights, news and activityEvents collections. Competition
+records reference season/game type/primary organizer; registrations reference a
+competition; managed teams reference approved registrations and contain editable
+players/captain/source snapshots. Matches reference two eligible managed teams
+and contain result drafts/history; standings and bracket winners derive from
+finalized results. Reserved collections do not imply implemented content editors
+or a production audit log. Public projections omit private contacts and identifiers.
 
 ## Routes
 
@@ -52,13 +76,17 @@ rewrite rules. Existing empty/trailing-segment handling is unchanged.
 | `/tournaments` | Tournament categories |
 | `/tournaments/:category` | Season archive |
 | `/tournaments/:category/:season` | Season details |
-| `/tournaments/:category/:season/register` | Existing registration preview or unavailable notice |
+| `/tournaments/:category/:season/register` | Local saved submission for an eligible published counterpart; otherwise fixture preview/unavailable |
+| `/registrations`, `/registrations/:gameId` | Published local demo competition selector and submission |
+| `/lineups/:gameId`, `/schedule/:gameId`, `/bracket/:gameId` | Public minimized saved projections |
 | `/news` | News feed |
 | `/news/:article` | Article |
 | `/admin-login` | Development login; already signed-in demo sessions redirect to dashboard |
 | `/admin` | Demo dashboard; signed-out visits redirect to login |
-| `/admin/tournaments`, `/admin/seasons`, `/admin/registrations`, `/admin/teams` | Read-only competition views behind the demo guard |
+| `/admin/tournaments`, `/admin/seasons`, `/admin/registrations`, `/admin/teams` | Competition setup plus fixture archive, registration review and managed teams |
+| `/admin/matches`, `/admin/organizers` | Scheduling/results/brackets and demo organizer accounts |
 | `/admin/highlights`, `/admin/news`, `/admin/settings` | Read-only content and workspace views behind the demo guard |
+| `/organizer-login`, `/organizer`, `/organizer/games/:gameId` | Demo organizer login and assigned-game workflows |
 | Unknown `/admin/*` | Login if signed out; admin not-found page if signed in |
 | Unknown category, season, article or route | Existing Page not found response |
 
@@ -70,11 +98,14 @@ boundary. Login has its own page layout. Admin styles use scoped classes in
 the existing public stylesheet is unchanged. Both shells retain route-specific
 focus handling and error recovery.
 
-The admin area currently exposes only public sample records. Its credentials and
-sessionStorage marker are public development fixtures, not security. Bypassing
-the demo guard grants no backend privileges. There are no persistent CRUD actions
-or private records. Unknown admin routes are matched exactly rather than falling
-through to a working management view.
+Admin credentials and sessionStorage markers are public development fixtures, not
+security. Local demo accounts, submissions, rosters and mutations persist in the
+browser document; a person using that browser can inspect or change it. Bypassing
+the guard grants no server privileges. Unknown admin routes match exactly rather
+than falling through to a working management view. Published nonblank saved date
+text is authoritative in the matching public season heading; blank dates and
+unpublished competitions retain fixture dates. No structured-date migration is
+implied by that display contract.
 
 Production organizer functionality must replace this simulation with real
 sessions and server-side role enforcement at every operation. Keep private
@@ -240,6 +271,9 @@ Refactor verification on November 12, 2026:
   byte-identical to the baseline build. No screenshot pixel-diff comparison was
   performed; existing responsive, style and interaction assertions passed.
 
-The project still uses sample data and registration previews. The admin interface
-is now a read-only development demo. Live registration, real authorization and
-persistent organizer actions remain future backend work.
+The verification above records the November 12 restructuring milestone, not the
+current management feature set or fresh test evidence. Later D1 feature documents
+record browser-local persistence, registration review, teams, scheduling, results
+and generated brackets. Current audit/implementation verification is linked from
+[the November 15 record](audits/2026-11-15/README.md). Live shared registration and
+real authorization remain separately scoped backend work.

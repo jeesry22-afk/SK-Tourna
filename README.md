@@ -40,15 +40,15 @@ Registration examples:
 | `/#/tournaments/basketball/2026` | Formal in-person registration and payment instructions |
 | Any 2024 or 2025 season | Completed: no registration section |
 
-Only competitions with status `Registration open` display rules and registration options. Basketball highlights that online registration is unavailable. Rules currently use owner-requested mock copy for design review and must be replaced with approved policy before launch. Repeated sample labels are hidden for visual review; form submission remains explicitly preview-only. Direct `/register` links accept only open, free competitions with available slots; other states show an unavailable message.
+Only competitions with status `Registration open` display rules and registration options. Basketball highlights that online registration is unavailable. Rules currently use owner-requested mock copy for design review and must be replaced with approved policy before launch. Direct `/register` links accept only open, free competitions with available slots; other states show an unavailable message.
 
-These states are illustrative, not live availability or permanent fee rules. Registration forms only preview the pending-review screen: no data is uploaded, saved or emailed, and no slot is reserved. Use sample details when testing.
+These states are illustrative, not live availability or permanent fee rules. A published browser-local competition with an active assigned organizer enables demo submissions: records persist locally, pending/approved entries hold local capacity, and assigned organizers or admins can review them. Unpublished/unmapped fixture pages retain the clearly labeled non-saving preview. No data is uploaded or emailed. Use invented details only. Published saved nonblank competition dates appear in the matching public season heading; blank or unpublished dates retain the sample fixture display.
 
 ## Highlights and animation
 
 Home Highlights uses the videos in `public/highlights/`, listed with a title and unique ID in `src/features/highlights/highlights.js`. Add supplied MP4 files there and add one entry per video to the list. One video hides the navigation arrows; multiple videos enable previous/next cycling. Videos keep their natural proportions and loop silently while visible, pausing offscreen. The home preview has no caption, counter or pause button. Selecting a highlight opens a video-only overlay over a blurred page and plays with sound, pausing the preview underneath. A plain × is the only visible control; Escape, Close or clicking outside the video returns focus and resumes the silent preview. No card, heading, playback bars or play icons appear in the overlay. Autoplay remains subject to browser/device settings. Supply captions with any speech-based clips before publishing.
 
-Home tournament/news cards reveal once on scroll and stay visible with reduced motion or keyboard focus. Registration-open season banners show the current preview slot count at the top right; live capacity enforcement still requires the planned backend.
+Home tournament/news cards reveal once on scroll and stay visible with reduced motion or keyboard focus. Registration-open season banners show local held-slot availability when a published saved competition exists, otherwise the fixture preview count. Shared live capacity enforcement still requires a separately designed backend.
 
 ## Project structure
 
@@ -67,13 +67,22 @@ This is an explicitly development-only client-side login, not real security.
 It uses a browser-tab `sessionStorage` marker and grants no server access. Do not
 enter real credentials or sensitive information.
 
-The responsive `/#/admin` workspace has read-only tournament, season, team,
-highlight and news views derived from the existing public fixtures. Registrations
-is clearly not connected; no submissions or management changes are saved. Logout
-clears the demo session. See [docs/ADMIN.md](docs/ADMIN.md) for all routes, created
-and modified files, limitations and backend follow-up.
+The responsive `/#/admin` workspace manages browser-local organizer accounts,
+competitions, registrations, teams/lineups, schedules, results and single-elimination
+brackets. The dashboard derives saved totals and pending-work links from those
+services; unavailable storage is reported as unavailable rather than zero.
+News/highlights and public category fixtures remain read-only supplied content.
+Logout clears the tab's demo session. See [docs/ADMIN.md](docs/ADMIN.md) for routes
+and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for boundaries and data flow.
 
 ## Checks
+
+Local management writes require HTTPS or localhost and browser support for Web
+Locks and IndexedDB. Participating tabs coordinate writes and retain a committed
+browser snapshot alongside the original localStorage document; this is still
+single-browser demo data, not a shared backend. Unsupported storage fails without
+pretending a change was saved. To purge demo data, clear site data including both
+local storage and IndexedDB. See the [coordinated improvement record](docs/audits/2026-11-15/coordinated-improvements.md).
 
 ```powershell
 npm test
@@ -85,6 +94,6 @@ Browser tests use installed Microsoft Edge by default and start their own server
 
 ## Scope
 
-There is no backend, applicant account system, production organizer authentication, live score feed, actual registration, payment processing or deployment. The admin control panel is a read-only development preview. Brackets use static sample matches, not a tournament-generation engine. Standings use sample points and tie-break rules. Google Fonts requires network access; system fallbacks are available.
+There is no backend, applicant account system, production organizer authentication, live score feed, server registration delivery, payment processing or deployment. The management system is a functional browser-local demo; other devices do not receive saved data. Single-elimination brackets can be seeded/generated and published locally; other fixture formats remain illustrative. Finalized managed results derive local standings and bracket winners. Client-side actor checks are bypassable and must not protect real private data. Google Fonts requires network access; system fallbacks are available.
 
 See [DESIGN.md](DESIGN.md) for the current interface decisions and [docs/REGISTRATION.md](docs/REGISTRATION.md) for agreed registration behavior and backend follow-up.
