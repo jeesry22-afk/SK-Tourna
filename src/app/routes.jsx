@@ -15,10 +15,12 @@ import Article from "../pages/public/Article.jsx";
 import NotFound from "../pages/public/NotFound.jsx";
 import PublicLayout from "../layouts/PublicLayout.jsx";
 import { adminRouteInfo } from "../features/admin/navigation.js";
-import AdminRoutes from "./adminRoutes.jsx";
+import { lazy, Suspense } from "react";
 import { organizerRouteInfo } from "../features/organizers/navigation.js";
-import OrganizerRoutes from "./organizerRoutes.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
+
+const AdminRoutes = lazy(() => import("./adminRoutes.jsx"));
+const OrganizerRoutes = lazy(() => import("./organizerRoutes.jsx"));
 
 function PublicRoute({ route }) {
   const segments = route.split("/").filter(Boolean);
@@ -63,9 +65,9 @@ function PublicRoute({ route }) {
 
 export default function Route({ route, mainRef }) {
   const admin = adminRouteInfo(route);
-  if (admin) return <AdminRoutes info={admin} mainRef={mainRef} />;
+  if (admin) return <ErrorBoundary key={route}><Suspense fallback={<p role="status">Loading admin workspace…</p>}><AdminRoutes info={admin} mainRef={mainRef} /></Suspense></ErrorBoundary>;
   const organizer = organizerRouteInfo(route);
-  if (organizer) return <OrganizerRoutes info={organizer} mainRef={mainRef} />;
+  if (organizer) return <ErrorBoundary key={route}><Suspense fallback={<p role="status">Loading organizer workspace…</p>}><OrganizerRoutes info={organizer} mainRef={mainRef} /></Suspense></ErrorBoundary>;
   return (
     <PublicLayout route={route} mainRef={mainRef}>
       <ErrorBoundary key={route}>
