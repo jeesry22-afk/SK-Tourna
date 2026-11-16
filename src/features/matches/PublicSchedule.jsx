@@ -16,7 +16,7 @@ export default function PublicSchedule({ service, results, games, teams, registr
     {standalone && <div className="section-title"><h1>{data.game.name} schedule</h1></div>}
     <section className="demo-schedule" aria-label="Demo match schedule">
       <div className="section-title"><h2>Match schedule</h2></div>
-      <p className="registration-preview">Temporary browser-local demo · {SCHEDULE_ZONE_LABEL}. Only finalized eligible results are public. No automatic bracket generation.</p>
+      <p className="registration-preview">Temporary browser-local demo · {SCHEDULE_ZONE_LABEL}. Only finalized eligible results are public. Single-elimination brackets are generated separately after seeding review.</p>
       {!data.matches.length && <p>{data.hasDemoSchedule ? "Scheduled participants require review. Matches are withheld until their lineups are eligible again or the schedule is corrected." : "No demo matches have been scheduled yet."}</p>}
       <div className="demo-schedule-list">{data.matches.map(match => <article className="match-card demo-schedule-card" key={match.id}>
         <div className="match-meta"><span>{scheduleTime(match.startsAt)}<br />Until {scheduleTime(match.endsAt)}</span><span className="match-state">{match.result ? "Completed" : match.scheduleStatus}</span></div>

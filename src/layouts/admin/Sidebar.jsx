@@ -22,7 +22,7 @@ export default function Sidebar({ path, onNavigate }) {
       </nav>
       <div className="admin-sidebar-bottom">
         <a href="#/" onClick={onNavigate}><AdminIcon name="external" /> View public website</a>
-        <div className="admin-workspace-note"><span className="admin-status-dot" /><span>Frontend preview<small>No live data connected</small></span></div>
+        <div className="admin-workspace-note"><span className="admin-status-dot" /><span>Browser-local demo<small>No shared server connected</small></span></div>
       </div>
     </aside>
   );

@@ -31,8 +31,8 @@ test("demo login validates, toggles password visibility, and opens the dashboard
   await password.fill("admin123");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/#\/admin$/);
-  await expect(page.locator(".admin-metric > strong")).toHaveText(["4", "—", "4", "1"]);
-  await expect(page.getByText("Submission data not connected", { exact: true })).toBeVisible();
+  await expect(page.locator(".admin-metric > strong")).toHaveText(["12", "0", "0", "0"]);
+  await expect(page.getByRole("link", { name: /Pending registrations/ })).toBeVisible();
   expect(await page.evaluate(key => sessionStorage.getItem(key), sessionKey)).toBe("active");
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain("admin123");
 });

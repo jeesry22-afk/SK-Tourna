@@ -277,7 +277,7 @@
 .game-form select { display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #cfd9e8; border-radius: 5px; background: #fff; margin-top: 7px; color: #223557; font: inherit; }
 .organizer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .organizer-success { padding: 12px 16px; border-radius: 5px; background: #eaf6f1; color: #24785f; margin-bottom: 20px; }
-.organizer-form :disabled, .admin-shell .admin-button:disabled, .admin-login .admin-button:disabled { opacity: .6; cursor: wait; }
+.organizer-form :disabled, .admin-shell .admin-button:disabled, .admin-login .admin-button:disabled { opacity: .6; cursor: not-allowed; }
 .organizer-topbar { flex-wrap: wrap; }
 .organizer-brand { display: flex; align-items: center; gap: 12px; }
 .organizer-brand img { border-radius: 50%; }
@@ -298,3 +298,22 @@
 .match-form input[type="datetime-local"]{min-width:0;max-width:100%}.schedule-upcoming{display:flex!important;align-items:center;gap:8px}.schedule-upcoming input{width:16px!important;min-height:16px!important}
 .result-form{margin:24px 0;padding:20px;border:1px solid var(--admin-border,#dce2ec);border-radius:12px;max-width:100%;min-width:0}.result-game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:16px 0}.result-game>strong{grid-column:1/-1}.result-game label,.result-game input{min-width:0;width:100%}.result-history{padding-left:24px;overflow-wrap:anywhere}.result-history li{margin:12px 0}.result-form textarea{min-height:80px;max-width:100%;width:100%}
 .bracket-seeding{border:0;padding:16px 0;min-width:0}.bracket-seeding select,.bracket-node-details select,.bracket-node-details textarea{width:100%;max-width:100%;padding:10px;border:1px solid #dce2ec;border-radius:6px;font:inherit}.bracket-seed-list{list-style:none;padding:0;max-height:320px;overflow:auto}.bracket-seed-list li{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:8px 0}.bracket-seed-list label{overflow-wrap:anywhere}.bracket-seed-list input{margin-right:8px}.bracket-node-details{padding:16px 0;overflow-wrap:anywhere}.bracket-node-details label{display:block;margin:12px 0}.bracket-node-details textarea{min-height:70px}
+
+.admin-dashboard-metrics .admin-metric > p { font-size: 12px; }
+.admin-dashboard-metrics .admin-metric > strong { font-variant-numeric: tabular-nums; }
+.admin-attention-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.admin-attention-links a { display: flex; align-items: center; gap: 10px; padding: 20px 23px; color: #244d93; font-size: 14px; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
+.admin-attention-links a:hover { background: #f0f5ff; }
+.admin-attention-links strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.admin-attention-links svg { flex-shrink: 0; margin-left: auto; }
+@media (max-width: 767px) {
+  .admin-dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-dashboard-metrics .admin-metric { padding: 14px; }
+  .admin-dashboard-metrics .admin-metric-top { font-size: 13px; align-items: flex-start; }
+  .admin-dashboard-metrics .admin-metric-icon, .admin-dashboard-metrics .admin-metric-link, .admin-dashboard-metrics .admin-metric > p { display: none; }
+  .admin-dashboard-metrics .admin-metric > strong { font-size: 28px; margin-top: 10px; }
+  .admin-attention-links { grid-template-columns: minmax(0, 1fr); }
+  .admin-attention-links a { padding: 16px; border-bottom: 1px solid #edf0f5; }
+  .admin-panel-heading p, .admin-system-list p, .admin-record-title small, .admin-record-link small, .admin-panel-footnote { font-size: 12px; }
+  .admin-system-list strong { font-size: 14px; }
+}
