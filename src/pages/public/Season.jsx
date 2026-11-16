@@ -42,7 +42,7 @@ export default function Season({ category, season }) {
             <SeasonRibbon status={displaySeason.status} />
           </div>
           <h1>{displaySeason.name}</h1>
-          <p>{season.date}</p>
+          <p>{demoGame?.date?.trim() || season.date}</p>
         </div>
         <span className="season-hero-year" aria-hidden="true">
           {season.year.slice(2)}
