@@ -26,18 +26,24 @@ export default function GameManagement({ games, accounts }) {
   const close = () => { returnFocus.current = true; setEditing(null); };
   const save = async fields => {
     if (editing.id) {
-      try { await games.update(editing.id, fields); }
+      try { await games.update(editing.id, fields, { expected: editing }); }
       catch (error) {
         if (error.code !== "REASSIGNMENT_CONFIRMATION_REQUIRED") throw error;
         if (!window.confirm(error.message)) return;
-        await games.update(editing.id, fields, { confirmedReassignment: true, expectedOrganizerId: error.currentOrganizerId });
+        await games.update(editing.id, fields, { expected: editing, confirmedReassignment: true, expectedOrganizerId: error.currentOrganizerId });
       }
     } else await games.create(fields);
     setMessage("Competition saved in this browser."); close();
   };
+  const reload = async () => {
+    const [nextCatalog, latest] = await Promise.all([games.catalog(), games.list()]);
+    const current = latest.find(row => row.id === editing.id);
+    if (!current) throw Error("This competition no longer exists. Your unsaved changes were kept.");
+    setCatalog(nextCatalog); setEditing(current);
+  };
   return (
     <>
-      {editing && catalog && <AdminPanel title={editing.id ? "Edit competition" : "Create competition"}><GameForm key={editing.id || "new"} game={editing} catalog={catalog} onSave={save} onCancel={close} /></AdminPanel>}
+      {editing && catalog && <AdminPanel title={editing.id ? "Edit competition" : "Create competition"}><GameForm key={editing.id ? `${editing.id}:${editing.revision}` : "new"} game={editing} catalog={catalog} onSave={save} onCancel={close} onReload={reload} /></AdminPanel>}
       <AdminPanel title="Tournament competitions" description="Manage season games and their primary organizers using temporary browser data" action={<button ref={newButton} className="admin-button admin-button-primary" disabled={loading || !!error || !!editing} onClick={() => { setEditing({}); setMessage(""); }}>New game</button>}>
         {message && <p className="organizer-success" role="status">{message}</p>}
         {error && <p className="admin-form-error" role="alert">{error} <button className="admin-button admin-button-secondary" onClick={load}>Retry competitions</button></p>}

@@ -141,6 +141,55 @@ test("failed competition persistence reports an error and preserves the saved ti
   await page.getByLabel("Game title", { exact: true }).fill("Must not persist");
   await page.getByRole("button", { name: "Save game", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("could not be saved");
+  page.once("dialog", async dialog => { expect(dialog.type()).toBe("beforeunload"); await dialog.accept(); });
   await page.reload(); await expect(competitionTable(page)).toContainText("SK MLBB 2026");
   await expect(competitionTable(page)).not.toContainText("Must not persist");
+});
+
+test("stale competition editor retains input, reload failures preserve it, and explicit reload allows reapply", async ({ page, context }) => {
+  await adminLogin(page); await addOrganizer(page, "alpha", "Organizer Alpha");
+  await editGame(page, "SK MLBB 2026"); await chooseOwner(page, "Organizer Alpha"); await saveGame(page);
+  await editGame(page, "SK MLBB 2026");
+  const other = await context.newPage(); await adminLogin(other); await editGame(other, "SK MLBB 2026");
+  const form = other.getByRole("form", { name: "Edit competition form", exact: true });
+  await form.getByLabel("Game title", { exact: true }).fill("Unsaved second editor title");
+  await form.getByLabel("Team capacity", { exact: true }).fill("7");
+  await page.getByLabel("Game title", { exact: true }).fill("Newer saved title");
+  await page.getByLabel("Team capacity", { exact: true }).fill("3");
+  await page.getByLabel("Visibility", { exact: true }).selectOption("published"); await saveGame(page);
+  await form.getByRole("button", { name: "Save game", exact: true }).click();
+  await expect(form.getByRole("alert")).toContainText("This competition changed since it was opened");
+  await expect(form.getByLabel("Game title", { exact: true })).toHaveValue("Unsaved second editor title");
+  await expect(form.getByLabel("Team capacity", { exact: true })).toHaveValue("7");
+  await expect(form.getByLabel("Visibility", { exact: true })).toHaveValue("draft");
+  await expect(competitionTable(page)).toContainText("Newer saved title");
+  await expect(competitionTable(page)).not.toContainText("Unsaved second editor title");
+  for (const width of [320, 1440]) {
+    await other.setViewportSize({ width, height: 950 });
+    await expect(form.getByRole("button", { name: "Reload saved competition", exact: true })).toBeVisible();
+    expect(await other.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await other.screenshot({ path: `test-results/competition-stale-conflict-${width}.png`, fullPage: true });
+  }
+
+  await other.evaluate(async () => {
+    const { tournamentGames } = await import("/src/app/gameServices.js");
+    window.restoreCompetitionList = tournamentGames.list;
+    tournamentGames.list = async () => { throw Error("Reload refused for test"); };
+  });
+  await form.getByRole("button", { name: "Reload saved competition", exact: true }).click();
+  await expect(form.getByRole("alert")).toContainText("Reload refused for test");
+  await expect(form.getByLabel("Game title", { exact: true })).toHaveValue("Unsaved second editor title");
+  await expect(form.getByLabel("Team capacity", { exact: true })).toHaveValue("7");
+  await other.evaluate(async () => {
+    const { tournamentGames } = await import("/src/app/gameServices.js");
+    tournamentGames.list = window.restoreCompetitionList; delete window.restoreCompetitionList;
+  });
+  await form.getByRole("button", { name: "Reload saved competition", exact: true }).click();
+  await expect(form.getByLabel("Game title", { exact: true })).toHaveValue("Newer saved title");
+  await expect(form.getByLabel("Team capacity", { exact: true })).toHaveValue("3");
+  await expect(form.getByLabel("Visibility", { exact: true })).toHaveValue("published");
+  await form.getByLabel("Game title", { exact: true }).fill("Explicitly reapplied title"); await saveGame(other);
+  await other.reload(); await editGame(other, "Explicitly reapplied title");
+  await expect(form.getByLabel("Team capacity", { exact: true })).toHaveValue("3");
+  await expect(form.getByLabel("Visibility", { exact: true })).toHaveValue("published");
 });

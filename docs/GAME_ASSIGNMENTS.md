@@ -48,6 +48,28 @@ cut public pages over to the demo store or claim new public content was publishe
 
 ## Domain rules
 
+### November 15: stale competition editor protection (R1)
+
+Management projections include a read-only `revision` derived from the complete
+saved competition, following the existing schedule snapshot pattern. It is not
+persisted and is not a timestamp-only check. Editor saves call
+`games.update(id, fields, { expected: openedCompetition })`; the service compares
+the captured revision inside the store's mutation queue and rejects stale or
+malformed explicitly supplied snapshots with `GAME_CHANGED` before writing.
+The editor also supplies the same snapshot when retrying confirmed reassignment.
+
+A conflict keeps entered values and offers **Reload saved competition**, with
+an explicit warning that reload replaces unsaved edits. A failed reload retains
+those values and remains retryable; a successful reload resets the editor to the
+current saved record so changes can be reviewed and reapplied.
+
+Existing intentional partial-update service calls that omit `expected` keep their
+patch semantics. Callers editing a previously read snapshot must supply it; this
+optional contract is not a server authorization or concurrency boundary. Separate
+store instances can still race around whole-document writes. No schema migration,
+cross-tab locking or production persistence was introduced. See
+[R1 implementation record](audits/2026-11-15/r1-stale-save-protection.md).
+
 `features/tournaments/games.js` owns all game/assignment validation:
 
 - Primary organizer is one ID or `null`, never a list. An active organizer can

@@ -7,10 +7,10 @@ import { organizerRouteInfo } from "../src/features/organizers/navigation.js";
 
 const code = expected => error => error.code === expected;
 const draft = { name: "Test competition", seasonId: "season-2026", gameTypeId: "mlbb", status: "Upcoming", format: "Double elimination", date: "November 20", venue: "Demo venue", visibility: "draft", primaryOrganizerId: null };
-async function fixture() {
+async function fixture(storeOptions = {}) {
   let saved = null, fail = false;
   const adapter = { async load() { return structuredClone(saved); }, async save(data) { if (fail) throw Error("Write refused"); saved = structuredClone(data); } };
-  const store = createDemoStore(adapter), accounts = createOrganizerAccounts(store), games = createTournamentGames(store);
+  const store = createDemoStore(adapter, storeOptions), accounts = createOrganizerAccounts(store), games = createTournamentGames(store);
   const a = await accounts.create({ displayName: "Organizer A", username: "organizer-a", password: "demo-only" });
   const b = await accounts.create({ displayName: "Organizer B", username: "organizer-b", password: "demo-only" });
   return { store, accounts, games, a, b, adapter, failWrites: () => { fail = true; } };
@@ -137,6 +137,60 @@ test("failed game writes preserve previous bytes and emit no successful change n
   await assert.rejects(() => f.games.update("mlbb-2026", { primaryOrganizerId: f.a.id }), /Write refused/);
   await assert.rejects(() => f.games.create(draft), /Write refused/);
   assert.deepEqual(await f.store.initialize(), before); assert.equal(notified, 0);
+});
+
+test("stale full competition edits cannot restore older settings even when timestamps are identical", async () => {
+  const f = await fixture({ now: () => "2026-11-15T01:00:00.000Z" });
+  const original = await f.games.create({ ...draft, capacity: 8, primaryOrganizerId: f.a.id, visibility: "published" });
+  const oldForm = { ...draft, name: original.name, capacity: 8, primaryOrganizerId: f.a.id, visibility: "published" };
+  const latest = await f.games.update(original.id, { name: "Newer saved title", capacity: 3, visibility: "draft" }, { expected: original });
+  assert.equal(latest.updatedAt, original.updatedAt);
+  const before = JSON.stringify(await f.store.initialize()); let notified = 0;
+  f.games.subscribe(() => { notified++; });
+  await assert.rejects(() => f.games.update(original.id, oldForm, { expected: original }), code("GAME_CHANGED"));
+  assert.equal(JSON.stringify(await f.store.initialize()), before);
+  assert.equal(notified, 0);
+  const saved = (await f.games.list()).find(row => row.id === original.id);
+  assert.equal(saved.name, "Newer saved title"); assert.equal(saved.capacity, 3); assert.equal(saved.visibility, "draft");
+});
+
+test("competing editor saves compare revisions inside the shared store queue", async () => {
+  const f = await fixture(), original = await f.games.create(draft); let notified = 0;
+  f.games.subscribe(() => { notified++; });
+  const attempts = await Promise.allSettled([
+    f.games.update(original.id, { name: "First editor" }, { expected: original }),
+    f.games.update(original.id, { name: "Second editor" }, { expected: original }),
+  ]);
+  assert.equal(attempts.filter(result => result.status === "fulfilled").length, 1);
+  assert.equal(attempts.find(result => result.status === "rejected").reason.code, "GAME_CHANGED");
+  assert.equal((await f.games.list()).find(row => row.id === original.id).name, "First editor");
+  assert.equal(notified, 1);
+});
+
+test("explicit expected snapshots must be valid while omitted snapshots retain the existing patch API", async () => {
+  const f = await fixture(), original = await f.games.create(draft);
+  const before = JSON.stringify(await f.store.initialize()); let notified = 0;
+  f.games.subscribe(() => { notified++; });
+  for (const expected of [undefined, null, {}, { revision: "" }, { revision: 123 }, { revision: "stale" }]) {
+    await assert.rejects(() => f.games.update(original.id, { name: "Must not save" }, { expected }), code("GAME_CHANGED"));
+    assert.equal(JSON.stringify(await f.store.initialize()), before);
+  }
+  assert.equal(notified, 0);
+  const patched = await f.games.update(original.id, { venue: "Existing patch caller" });
+  assert.equal(patched.name, original.name); assert.equal(patched.venue, "Existing patch caller");
+  const raw = await f.store.read("tournamentGames", original.id);
+  assert.equal(patched.revision, JSON.stringify(raw));
+  assert(!Object.hasOwn(raw, "revision"));
+});
+
+test("current editor revision preserves organizer reassignment confirmation and rejects a stale retry", async () => {
+  const f = await fixture(), original = await f.games.create({ ...draft, primaryOrganizerId: f.a.id, visibility: "published" });
+  await assert.rejects(() => f.games.update(original.id, { primaryOrganizerId: f.b.id }, { expected: original }), code("REASSIGNMENT_CONFIRMATION_REQUIRED"));
+  const reassigned = await f.games.update(original.id, { primaryOrganizerId: f.b.id }, { expected: original, ...confirmation(f.a.id) });
+  assert.equal(reassigned.primaryOrganizerId, f.b.id);
+  const before = JSON.stringify(await f.store.initialize());
+  await assert.rejects(() => f.games.update(original.id, { primaryOrganizerId: f.a.id }, { expected: original, ...confirmation(f.b.id) }), code("GAME_CHANGED"));
+  assert.equal(JSON.stringify(await f.store.initialize()), before);
 });
 
 test("assigned-game routes match one complete ID and reject malformed or extra path segments", () => {

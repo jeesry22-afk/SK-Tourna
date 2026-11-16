@@ -47,7 +47,7 @@ function checkedFields(data, input, current = null, options = {}) {
 
 function project(data, game) {
   const organizer = data.collections.users.find(row => row.id === game.primaryOrganizerId && row.role === "organizer");
-  return { ...game, seasonName: data.collections.seasons.find(row => row.id === game.seasonId)?.name || "Unknown season",
+  return { ...game, revision: JSON.stringify(game), seasonName: data.collections.seasons.find(row => row.id === game.seasonId)?.name || "Unknown season",
     gameTypeName: data.collections.gameTypes.find(row => row.id === game.gameTypeId)?.name || "Unknown game type",
     organizerName: organizer?.displayName || (game.primaryOrganizerId ? "Missing organizer" : "Unassigned"), organizerActive: organizer?.active === true };
 }
@@ -78,9 +78,15 @@ export function createTournamentGames(store) {
     },
     async update(id, input, options = {}) {
       const fields = inputFields(input), approval = { ...options }; let snapshot;
+      const expectedRevision = approval.expected?.revision;
       const row = await store.update("tournamentGames", id, data => {
         snapshot = data;
-        return checkedFields(data, fields, data.collections.tournamentGames.find(row => row.id === id), approval);
+        const current = data.collections.tournamentGames.find(row => row.id === id);
+        // Editor snapshots are checked in the same queue as the write; direct patches remain supported.
+        if (Object.hasOwn(approval, "expected") && expectedRevision !== JSON.stringify(current)) {
+          fail("GAME_CHANGED", "This competition changed since it was opened. Reload the saved competition before saving again.");
+        }
+        return checkedFields(data, fields, current, approval);
       });
       notify(); return project(snapshot, row);
     },
