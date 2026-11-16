@@ -16,6 +16,25 @@ function fixture() {
   return { store, accounts, storage, session: createOrganizerSession(accounts, () => storage), adapter, failWrites: () => { fail = true; } };
 }
 
+test("separate account factories cannot persist duplicate creates or renames on one store", async () => {
+  const f = fixture(), other = createOrganizerAccounts(f.store);
+  const attempts = await Promise.allSettled([f.accounts.create(input), other.create(input)]);
+  assert.equal(attempts.filter(result => result.status === "fulfilled").length, 1);
+  assert.equal(attempts.find(result => result.status === "rejected").reason.code, "DUPLICATE_USERNAME");
+  const one = (await f.accounts.list())[0];
+  const two = await other.create({ ...input, username: "organizer2" });
+  const renames = await Promise.allSettled([
+    f.accounts.update(one.id, { displayName: "First", username: "shared-name" }),
+    other.update(two.id, { displayName: "Second", username: "shared-name" }),
+  ]);
+  assert.equal(renames.filter(result => result.status === "fulfilled").length, 1);
+  assert.equal(renames.find(result => result.status === "rejected").reason.code, "DUPLICATE_USERNAME");
+  assert.equal((await f.accounts.list()).length, 2);
+  const before = JSON.stringify(await f.store.initialize());
+  await assert.rejects(() => other.update("missing", { displayName: "Missing", username: "unused-name" }), code("NOT_FOUND"));
+  assert.equal(JSON.stringify(await f.store.initialize()), before);
+});
+
 test("organizer creation uses the D1a users collection and returns no password fields", async () => {
   const f = fixture(), account = await f.accounts.create(input);
   assert.equal(account.role, "organizer"); assert.equal(account.active, true);

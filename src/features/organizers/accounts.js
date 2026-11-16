@@ -79,16 +79,20 @@ export function createOrganizerAccounts(store) {
     async create(input) {
       const fields = accountFields(input);
       return enqueue(async () => {
-        unique(await users(), fields.username);
-        const row = await store.create("users", { ...fields, role: "organizer", active: true });
+        const row = await store.create("users", data => {
+          const rows = data.collections.users; organizerRecords(rows); unique(rows, fields.username);
+          return { ...fields, role: "organizer", active: true };
+        });
         notify(); return publicAccount(row);
       });
     },
     async update(id, input) {
       const fields = accountFields(input, true);
       return enqueue(async () => {
-        const rows = await users(); find(rows, id); unique(rows, fields.username, id);
-        const row = await store.update("users", id, fields);
+        const row = await store.update("users", id, data => {
+          const rows = data.collections.users; organizerRecords(rows); find(rows, id); unique(rows, fields.username, id);
+          return fields;
+        });
         notify(); return publicAccount(row);
       });
     },
