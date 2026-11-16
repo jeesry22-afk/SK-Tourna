@@ -1,0 +1,101 @@
+import { test, expect } from "@playwright/test";
+
+const logo = { name: "demo.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY9sAAAAASUVORK5CYII=", "base64") };
+
+test("two-team tournament completes every setup, registration, lineup, bracket and result handoff through the UI", async ({ page }) => {
+  test.setTimeout(60000);
+  page.setDefaultTimeout(10000);
+  const errors = [], writes = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("request", request => { if (!["GET", "HEAD"].includes(request.method())) writes.push(request.url()); });
+  await page.goto("/#/admin-login");
+  await page.getByLabel("Username", { exact: true }).fill("admin");
+  await page.getByLabel("Password", { exact: true }).fill("admin123");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("link", { name: "Organizers", exact: true }).click();
+  await page.getByRole("button", { name: "New organizer", exact: true }).click();
+  await page.getByLabel("Display name", { exact: true }).fill("Lifecycle Organizer");
+  await page.getByLabel("Username", { exact: true }).fill("lifecycle");
+  await page.getByLabel("Demo password", { exact: true }).fill("demo-only");
+  await page.getByRole("button", { name: "Save organizer", exact: true }).click();
+  await expect(page.getByRole("form")).toHaveCount(0);
+  await page.getByRole("link", { name: "Tournaments", exact: true }).click();
+  await page.getByRole("button", { name: "New game", exact: true }).click();
+  const game = page.getByRole("form", { name: "Create competition form", exact: true });
+  await game.getByLabel("Game title", { exact: true }).fill("Lifecycle Cup");
+  await game.getByLabel("Competition status", { exact: true }).selectOption("Registration open");
+  await game.getByLabel("Format", { exact: true }).selectOption("Single elimination");
+  await game.getByLabel("Team capacity", { exact: true }).fill("2");
+  await game.getByLabel("Minimum players", { exact: true }).fill("1");
+  await game.getByLabel("Maximum players", { exact: true }).fill("1");
+  await game.getByLabel("Primary organizer", { exact: true }).selectOption({ label: "Lifecycle Organizer" });
+  await game.getByLabel("Visibility", { exact: true }).selectOption("published");
+  await game.getByRole("button", { name: "Save game", exact: true }).click();
+  await expect(game).toHaveCount(0);
+  await page.goto("/#/registrations");
+  const register = page.getByRole("link", { name: "Register for Lifecycle Cup", exact: true });
+  const registrationPath = await register.getAttribute("href");
+  const gameId = registrationPath.split("/").at(-1);
+  for (const [index, name] of ["Lifecycle Alpha", "Lifecycle Beta"].entries()) {
+    if (index === 0) await page.goto(`/${registrationPath}`);
+    else await page.getByRole("button", { name: "Register another demo team", exact: true }).click();
+    await page.getByLabel("Team name", { exact: true }).fill(name);
+    await page.getByLabel("Representative’s Gmail").fill("lifecycle@gmail.com");
+    await page.getByLabel("Team logo", { exact: true }).setInputFiles(logo);
+    await page.getByLabel("Player name / IGN").fill(`Lifecycle Player ${index}`);
+    await page.getByLabel("In-game ID", { exact: true }).fill(`lifecycle-${index}`);
+    await page.getByLabel("Server / zone ID").fill("1234");
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Submit demo registration", exact: true }).click();
+    await expect(page.getByText("Saved in this browser only.", { exact: true })).toBeVisible();
+  }
+  await page.goto(`/#/admin/registrations?game=${gameId}`);
+  for (const name of ["Lifecycle Alpha", "Lifecycle Beta"]) {
+    await page.getByRole("button", { name: `Inspect ${name}`, exact: true }).click();
+    page.once("dialog", dialog => dialog.accept());
+    await page.getByRole("button", { name: "Approve registration", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Approved" })).toBeVisible();
+  }
+  await page.goto(`/#/admin/teams?game=${gameId}`);
+  for (const name of ["Lifecycle Alpha", "Lifecycle Beta"]) {
+    await page.getByLabel("Approved registration", { exact: true }).selectOption({ label: `${name} · Lifecycle Cup` });
+    await page.getByRole("button", { name: "Create team", exact: true }).click();
+    const team = page.getByRole("form", { name: "Edit team and lineup", exact: true });
+    await team.getByLabel("Captain", { exact: true }).selectOption({ index: 1 });
+    await team.getByRole("button", { name: "Save team", exact: true }).click();
+    await expect(team).toHaveCount(0);
+    page.once("dialog", dialog => dialog.accept());
+    await page.getByRole("button", { name: `Confirm lineup ${name}`, exact: true }).click();
+    await expect(page.getByRole("row").filter({ hasText: name })).toContainText("Confirmed");
+  }
+  await page.goto(`/#/admin/matches?game=${gameId}`);
+  const bracket = page.getByRole("region", { name: "Single-Elimination bracket", exact: true });
+  await bracket.getByRole("button", { name: "Preview seeding", exact: true }).click();
+  page.once("dialog", dialog => dialog.accept());
+  await bracket.getByRole("button", { name: "Generate bracket", exact: true }).click();
+  await expect(bracket.getByText("Bracket generated in this browser.", { exact: true })).toBeVisible();
+  page.once("dialog", dialog => dialog.accept());
+  await bracket.getByRole("button", { name: "Publish bracket", exact: true }).click();
+  await bracket.getByRole("button", { name: "Manage r1m1", exact: true }).click();
+  await bracket.getByRole("button", { name: "Schedule bracket match", exact: true }).click();
+  const schedule = bracket.getByRole("form", { name: "Match schedule form", exact: true });
+  await schedule.getByLabel("Starts (PHT, UTC+08:00)", { exact: true }).fill("2099-06-15T10:00");
+  await schedule.getByLabel("Ends (PHT, UTC+08:00)", { exact: true }).fill("2099-06-15T11:00");
+  await schedule.getByLabel("Venue or online lobby", { exact: true }).fill("Lifecycle lobby");
+  await schedule.getByLabel("Match format", { exact: true }).selectOption("Best of 1");
+  await schedule.getByRole("button", { name: "Save schedule", exact: true }).click();
+  await expect(schedule).toHaveCount(0);
+  await page.getByRole("table", { name: "Match results", exact: true }).getByRole("button", { name: "Open results", exact: true }).click();
+  const result = page.getByRole("form", { name: "Match result form", exact: true });
+  await result.getByLabel("Game 1 home score", { exact: true }).fill("1");
+  await result.getByLabel("Game 1 away score", { exact: true }).fill("0");
+  await result.getByRole("button", { name: "Save result draft", exact: true }).click();
+  await expect(result.getByRole("button", { name: "Finalize saved draft", exact: true })).toBeEnabled();
+  page.once("dialog", dialog => dialog.accept());
+  await result.getByRole("button", { name: "Finalize saved draft", exact: true }).click();
+  await expect(bracket).toContainText("Champion: Lifecycle Alpha");
+  await page.goto(`/#/bracket/${gameId}`);
+  await expect(page.getByRole("region", { name: "Published demo bracket", exact: true })).toContainText("Champion: Lifecycle Alpha");
+  await expect(page.getByText("lifecycle@gmail.com", { exact: false })).toHaveCount(0);
+  expect(errors).toEqual([]); expect(writes).toEqual([]);
+});
